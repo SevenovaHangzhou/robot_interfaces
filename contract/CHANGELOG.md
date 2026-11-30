@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 非破坏性：明确普通抓箱与单箱掉落回收的 TCP 尺寸约定
+
+- **接口**：M-IF-02 `/motion/pick_and_carry`（`robot_motion_interfaces/action/PickAndCarry`）。普通抓箱与掉箱回收使用同一个 Action，分别填 `goal.target.purpose=1/2`。左右手目标放在 `goal.target.left/right`。
+- **原因**：同一个长方体换吸附面或侧躺后，原来的宽深高顺序不能直接表达吸盘三个方向的边长。回收按面中心 TCP 和三边长确定箱心，箱墙仅用于避障。
+- **提出人**：@231055558（Motion）
+- **影响域**：Motion、Autonomy。字段和序列化布局保持不变，无需重新编译客户端。普通抓箱需在发送方改用吸盘 XYZ 时同步启用 Motion 参数 `dimensions_in_tool_frame`；默认仍按旧约定。回收始终使用吸盘 XYZ。
+
 ### 破坏性：N-01 公共成功终态以 Nav2 成功为准
 
 - **接口**：N-01 `/navigation/navigate_to_pose`，`robot_navigation_interfaces/action/NavigateToPoseTask`。IDL 不变。
