@@ -85,6 +85,7 @@
 ## 本域禁止的通信边
 
 - 不得访问 `/rt/base/cmd_vel`
+- 不得访问 `/rt/base/trajectory/command`
 - 不得访问 `/rt/arms/follow_joint_trajectory`
 - 不得访问 `/rt/enable`
 - 不得访问 `/rt/disable`

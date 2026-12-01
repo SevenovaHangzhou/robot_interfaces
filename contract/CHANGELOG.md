@@ -37,6 +37,14 @@
 
 ## [Unreleased]
 
+### 新增：独立 typed 舵轮共同相位轨迹命令与执行回执（本地提案，未发布）
+
+- **接口**：N-08 `/rt/base/trajectory/command` 的 `robot_navigation_interfaces/msg/SwerveTrajectoryCommand`；R-OUT-33 `/rt/base/trajectory/state` 的 `robot_rt_control_interfaces/msg/SwerveTrajectoryState`；共享成员 `robot_system_interfaces/msg/SwerveTrajectorySegment` 及 RT 状态成员 `robot_rt_control_interfaces/msg/SwerveTrajectoryConfiguration`（activation 内不可变的真实几何/普通限值/时钟及停稳配置，无 revision 事务）。不改现有 91 项 v1 布局，不恢复被撤回的 31+4×15 布局。
+- **原因**：导航侧共同优化器需要传递完整有界几何及停车储备，RT 非实时 worker 只做准入/缓存，正常执行不得重新优化、裁剪或重定时；独立 STOP 必须取消在途并阻止迟到、重复、重启重放复活。
+- **提出人**：@kkozia188（RT-Control，本次用户批准的本地离线实现）。
+- **影响域**：Navigation、RT-Control。命令归 Navigation、状态归 RT-Control、共享段归 system，无反向 schema 依赖；需同一发布 SHA。显式 configure-time `command_mode=trajectory` 与 N-04 互斥，默认 velocity 不变，R-IN-23 模式枚举及使能/故障链不变，行走轮仍 CSV。旧客户端不会自动接入；N-07 不授予本模式增强旋转上限。
+  REPLACE 绑定 session/epoch/sequence、当前 active 与原始 ROS 时间授权，STOP 快路径推进 epoch；完整语义及原子迁移/回滚见 `contract/swerve-trajectory.md`。这里只完成本地 IDL、注册表与构建声明；未发布、未部署、未操作硬件。生成文档、ROS IDL 构建与生产 C++ 执行器行为验证由集成负责人统一执行，不以独立复制的状态机作为验证证据。
+
 ### 破坏性：N-01 公共成功终态以 Nav2 成功为准
 
 - **接口**：N-01 `/navigation/navigate_to_pose`，`robot_navigation_interfaces/action/NavigateToPoseTask`。IDL 不变。

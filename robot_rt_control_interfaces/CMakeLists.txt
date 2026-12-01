@@ -20,6 +20,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/WheelFeedbackChannel.msg"
   "msg/WheelObservation.msg"
   "msg/WheelObservationArray.msg"
+  "msg/SwerveTrajectoryState.msg"
+  "msg/SwerveTrajectoryConfiguration.msg"
   "srv/RtEnable.srv"
   "srv/SetEnabled.srv"
   "srv/SetJointControlMode.srv"
