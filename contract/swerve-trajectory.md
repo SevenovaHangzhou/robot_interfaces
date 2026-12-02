@@ -35,12 +35,20 @@
 各段的 `steering_angle/rate/acceleration[4]` 是段首连续分支及对 s 的导数
 （rad、rad/s、rad/s²），不是四条可任意指定的独立舵角轨迹。
 
+`kind=STEER` 段是原地同步转舵：`vx/vy/omega` 系数必须全为零（任何轮都不滚动），
+模块 i 的舵角为 `theta_i(u)=Σ steering_coefficients[6i+k]·u^k`，与段首分支/导数一致，
+舵速、舵加速度、舵 jerk 同样按 `1/duration_s` 的幂换算并受普通转向限值约束。
+`kind=MOTION` 段的 `steering_coefficients` 必须全为零。STEER 段由导航侧共同规划器生成
+（四轮按同一 S 曲线、按各自转角比例同步），RT 只准入和执行，不补段、不重定时。
+
 中心轮模型：模块位置 `(x_i,y_i)` 处向量为 `(vx-omega*y_i, vy+omega*x_i)`。
 舵角和带符号轮面速度必须共同重构该向量。零速不伪造 epsilon，
 零速点用能证明连续的分支/导数处理；无法证明则整条拒绝。
 不得逐轮选择“最近角”、临时翻转 pi 或重选符号。导航与 RT 使用同一模型、采样和分支语义。
 
-段间要求 body velocity/acceleration/jerk 与 steering angle/rate/acceleration 连续；
+段间要求 body velocity/acceleration 与 steering angle/rate/acceleration 连续；body jerk
+允许在段间跳变（jerk 受限的 S 曲线本身就是分段恒 jerk），转向电机所需的舵加速度连续性
+仍单独校验；
 新路径首点还须与旧路径在 `replace_from` 的参考及同一分支连续。
 HOLDING 起步须与可信实测初始角和静止参考一致。数值比较仅容纳共同数学实现的舍入误差，
 不能借容差隐藏运动跳变或自行推测物理误差；无法证明连续即拒绝。

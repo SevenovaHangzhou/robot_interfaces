@@ -44,6 +44,7 @@
 - **提出人**：@kkozia188（RT-Control，本次用户批准的本地离线实现）。
 - **影响域**：Navigation、RT-Control。命令归 Navigation、状态归 RT-Control、共享段归 system，无反向 schema 依赖；需同一发布 SHA。显式 configure-time `command_mode=trajectory` 与 N-04 互斥，默认 velocity 不变，R-IN-23 模式枚举及使能/故障链不变，行走轮仍 CSV。旧客户端不会自动接入；N-07 不授予本模式增强旋转上限。
   REPLACE 绑定 session/epoch/sequence、当前 active 与原始 ROS 时间授权，STOP 快路径推进 epoch；完整语义及原子迁移/回滚见 `contract/swerve-trajectory.md`。这里只完成本地 IDL、注册表与构建声明；未发布、未部署、未操作硬件。生成文档、ROS IDL 构建与生产 C++ 执行器行为验证由集成负责人统一执行，不以独立复制的状态机作为验证证据。
+  2026-12-03（用户批准：共同规划器移到导航进程，按本接口下发）：`SwerveTrajectorySegment` 新增 `kind`（MOTION=0 默认、STEER=1）与 `steering_coefficients[24]`，用于原地同步转舵段；段间 body jerk 允许跳变以承载 S 曲线，舵加速度连续性仍单独校验。仍为未发布本地提案，生产者/消费者为 Navigation（下发）与 RT-Control `ctrl_swerve`（准入与执行）。
 
 ### 破坏性：N-01 公共成功终态以 Nav2 成功为准
 
