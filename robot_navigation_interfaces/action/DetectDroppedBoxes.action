@@ -9,6 +9,13 @@ builtin_interfaces/Time reference_stamp
 # false：压力数据中断、无效或缓慢泄漏，找不到吸附到释放的跳变；reference_stamp 为 0。
 # 此时导航按不依赖基准帧的方式检测，不得因此拒绝 Goal。
 bool reference_valid
+# 可选箱体标称尺寸，单位 m。三项均为 0 时只做原有粗定位。
+# 启用顶面估计时，三项必须均为有限正数，否则返回 INVALID_GOAL。
+# 三项是箱体自身尺寸，不表示 odom 轴向；侧翻后由点云判断朝上的面。
+# 一轮检测中的所有候选使用同一组尺寸。尺寸不保证顶面可观测。
+float64 length_m
+float64 width_m
+float64 height_m
 ---
 # 本轮检测是否有效完成。false 时 candidates 为空，且不能当作“现场没有箱子”。
 bool ok

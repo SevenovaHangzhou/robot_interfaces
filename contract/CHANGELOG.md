@@ -37,6 +37,16 @@
 
 ## [Unreleased]
 
+### 非破坏性：N-IF-16 接收箱体尺寸并单独返回朝上表面中心
+
+- **接口**：N-IF-16 `/navigation/detect_dropped_boxes`；`DetectDroppedBoxes` Goal 新增 `length_m/width_m/height_m`，`DroppedBoxCandidate` 新增 `top_center_valid/top_center/top_center_reason`。
+- **原因**：掉箱粗定位只返回包围盒水平中心，调用方无法取得侧翻后当前朝上表面的三维中心。此次直接传入箱体尺寸，结合点云估计该面。
+- **提出人**：@Carbine-P（Navigation，修改人 Codex）。
+- **影响域**：Navigation 提供，Autonomy 消费。字段均为新增，原粗定位与 `ok/detected` 含义保留。三尺寸全 0 不请求顶面；部分为 0、负数或非有限数返回 INVALID_GOAL。顶面无效用独立标志、原因及 NaN 表示，不能解释为现场无箱。
+  两域必须使用同一接口 SHA 重建，在同一窗口升级并检查含尺寸、不含尺寸和顶面不可观测三种调用。禁止混用新旧 schema。
+  回滚时，两域一起恢复接口基线 `5f6249a88f77169c1df35acb93b23447f10fda52`及原调用/服务实现。
+  功能分支提交供评审，尚未合并、发布或部署。
+
 ### 破坏性：N-01 公共成功终态以 Nav2 成功为准
 
 - **接口**：N-01 `/navigation/navigate_to_pose`，`robot_navigation_interfaces/action/NavigateToPoseTask`。IDL 不变。
