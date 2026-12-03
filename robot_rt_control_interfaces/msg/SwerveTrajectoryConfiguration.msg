@@ -25,6 +25,17 @@ float64 max_angular_speed
 float64 max_linear_acceleration
 float64 max_angular_acceleration
 float64 max_equivalent_jerk
+# Stop limits (every STOP, expiry and fault stop, and the admission stop law) [m/s^2,
+# equivalent m/s^3]. A transition that lowers the planar speed may also use the
+# deceleration; its jerk stays bounded by max_equivalent_jerk.
+float64 max_linear_deceleration
+float64 max_braking_jerk
+# Bound on |omega| * |(vx, vy)| [m/s^2]: centripetal part of the ground acceleration.
+float64 max_centripetal_acceleration
+# Per-module steering acceleration/jerk of every stop [rad/s^2, rad/s^3]; headroom above
+# max_steering_acceleration/jerk used by ordinary motion.
+float64[4] max_steering_braking_acceleration
+float64[4] max_steering_braking_jerk
 # Seconds: lead > clock error bound >=0; jump tolerance >0. Explicit config,
 # never inferred from DDS latency. Synchronization validity is a separate state.
 float64 minimum_lead_s

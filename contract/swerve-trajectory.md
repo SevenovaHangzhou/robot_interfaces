@@ -68,8 +68,12 @@ STOPPING 只修改**一个所有轮共享的相位**，不对四轮独立刹车�
 令车体路径 twist 为 U(s)，则实际 twist 为 `U*sdot`，
 加速度为 `U'*sdot²+U*sddot`，jerk 为 `U''*sdot³+3*U'*sdot*sddot+U*sjerk`。
 舵角 `theta(s)`、舵速 `theta'*sdot`、舵加速度 `theta''*sdot²+theta'*sddot`；
-轮面速度 `w(s)*sdot`。停车律使用跨段全域保守界和整个剩余储备，
-必须证明在所有准入的 TRACK 点可在限值内停车；实时采样仅访问固定大小数据。
+轮面速度 `w(s)*sdot`。停车律使用当前段及其后各段的保守界和整个剩余储备，
+必须证明在所有准入的 TRACK 点可在**停车限值**内停车；实时采样仅访问固定大小数据。
+停车限值即 `SwerveTrajectoryConfiguration` 中的 `max_linear_deceleration`、`max_braking_jerk`
+和逐轮 `max_steering_braking_acceleration/jerk`，替换普通的平面加速度、等效 jerk 与转向
+加速度/jerk，其余限值不变；普通运动段仍按普通限值准入。所有段另须满足
+`|omega|·|(vx,vy)| ≤ max_centripetal_acceleration`（离心加速度），停车只会使其下降。
 授权到期只撤销 TRACK，不会撤销已验证的安全停车储备，也不意味着立即截断到零。
 
 ## 激活身份、序号与单槽交接
