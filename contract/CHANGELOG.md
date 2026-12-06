@@ -46,6 +46,13 @@
   本地设计决策由本次用户请求给定。部署前由两域负责人确认消费口径、在同一窗口升级到包含本改动的统一接口 SHA，并运行成功与取消 smoke test。
   未同步时，Autonomy 可能把新的 SUCCEEDED 误解为独立停稳证明。回滚时恢复接口 SHA `76082540f9642c1c7e7b86e16f9b7902ce93da64`，并部署满足旧成功判据的导航实现，不能只回滚契约文本。
   当前仅本地修改，未执行评审、发布或部署。
+### 新增：伴侣模式一次完成抓取、协同转身、放箱和收回
+
+- **接口**：M-IF-11 /motion/pick_and_place，robot_motion_interfaces/action/PickAndPlace。Motion 也消费 R-OUT-29 的逐轮状态。
+- **原因**：Autonomy 需要一次请求即可等待分臂放置结果和底盘交还，并在单侧掉箱后核对成功放置的箱号。
+- **提出人**：@231055558（Motion）。
+- **影响域**：Motion、Autonomy，底盘交接涉及 Navigation、RT-Control。部署伴侣模式时各域使用同一接口版本。
+
 ### 破坏性：双臂 FJT 改为含升降的 15 轴，准入限值改为现场加载的逐轴表
 
 - **接口**：R-IN-02 `/rt/arms/follow_joint_trajectory`、R-IN-22 `/rt/arms/joint_trajectory` 的轴集合与 `constraint`；
