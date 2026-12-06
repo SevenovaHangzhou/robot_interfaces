@@ -746,7 +746,7 @@ endpoints:
     kind: topic
     type: robot_rt_control_interfaces/msg/WheelObservationArray
     producer: rt_control
-    consumers: [navigation]
+    consumers: [navigation, motion]
     qos: Q_FAST_STATE
     rate_hz: [100, 100]
     note: "逐轮观测，供导航逐轮融合；与 R-OUT-02 同源，导航不得把两者同时作为独立观测"
@@ -1021,7 +1021,7 @@ endpoints:
     producer: motion
     consumers: [autonomy]
     qos: Q_DEFAULT
-    constraint: "只停止当前任务并确认停稳，独立于各 Action 的取消；context.attempt_id 必须等于当前活动任务的 attempt_id，无匹配的活动任务时 accepted=false（空闲时调用方不应调用，需清记录直接用 M-IF-07）；不清理任务记录、不松阀、不关泵、不回 Home、不规划新动作；在途的 PickAndCarry、PlaceCarriedBoxes、MoveToPosture、MoveJoints、MoveDualTcp 结束，ROS 终态为 ABORTED，业务结果为取消；accepted 只表示受理，等到 RT 终态和真实关节反馈确认停稳后才返回 stopped=true 且 stop_confirmation_valid=true；停稳确认超时返回 stopped=false、stop_confirmation_valid=false 并在 error 说明；之后须经 M-IF-07 清理才受理新任务"
+    constraint: "只停止当前任务并确认停稳，独立于各 Action 的取消；context.attempt_id 必须等于当前活动任务的 attempt_id，无匹配的活动任务时 accepted=false（空闲时调用方不应调用，需清记录直接用 M-IF-07）；不清理任务记录、不松阀、不关泵、不回 Home、不规划新动作；在途的 PickAndCarry、PickAndPlace、PlaceCarriedBoxes、MoveToPosture、MoveJoints、MoveDualTcp 结束，ROS 终态为 ABORTED，业务结果为取消；accepted 只表示受理，等到 RT 终态和真实关节反馈确认停稳后才返回 stopped=true 且 stop_confirmation_valid=true；停稳确认超时返回 stopped=false、stop_confirmation_valid=false 并在 error 说明；之后须经 M-IF-07 清理才受理新任务"
 
   - id: M-IF-07
     ros_name: /motion/reset_task
@@ -1058,6 +1058,15 @@ endpoints:
     consumers: [autonomy, external]
     qos: Q_DEFAULT
     constraint: "调试/人工操作用，非节拍流程；至少一侧 enabled；目标为 base_link 下 left_tool0/right_tool0 的 TCP 位姿，Motion 不叠加工具偏移，stamp 只追溯不做时效拒绝；从实时实测关节状态求 15 轴逆解（升降参与），在位姿容差与关节位置限位内取离当前状态加权关节距离最小的解，升降 0.15 m 与臂关节 60 deg 等价；未启用侧 7 轴保持当前值；无解返回 MOTION_IK_NO_SOLUTION 且不运动；之后关节空间直线运动，TCP 路径非直线，不做任何碰撞检测，空间安全由调用方负责；按空载时间化，臂关节速度上限 15 deg/s，升降及其余动力学限制沿用 Motion 配置；不启停泵、不动阀；同时只接受一个 Goal，与 M-IF-02/03/04/09 互斥，忙时拒绝；取消、终止与停稳确认语义同 M-IF-04"
+
+  - id: M-IF-11
+    ros_name: /motion/pick_and_place
+    kind: action
+    type: robot_motion_interfaces/action/PickAndPlace
+    producer: motion
+    consumers: [autonomy]
+    qos: Q_DEFAULT
+    constraint: "coordination_mode=partner 时接收 NORMAL_PICK。target、next、wall_map 的帧和快照规则沿用 M-IF-02。Autonomy 在取货位确认停稳并协调 Navigation 停发底盘指令，随后只发一次本 Action。Motion 抓箱前规划至放箱和收回，吸附确认后抽离，抽离结束前完成转舵。单侧途中掉箱且另一侧可靠持箱时放完剩箱并收回，按原箱号返回 PARTIAL/ABORTED。全掉、设备故障或取消时停止两组执行并确认停稳，逐侧保留已释放事实。正常放妥、上肢按 next 回位、底盘停稳并交还后才返回 ALL_SUCCEEDED。base_phase 报告底盘阶段，base_handed_back 确认交还。"
 
   - id: P-IF-09
     ros_name: /perception/camera/head/color/image_rect/compressed
