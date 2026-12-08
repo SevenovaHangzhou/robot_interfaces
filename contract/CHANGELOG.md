@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 新增：掉箱观测支持独立箱面位姿
+
+- **接口**：P-IF-06 `RecognizeDroppedBoxes.Result.observations[]` 的 `RecoveryObservation` 增加 `face_center_pose` 和 `face_center_pose_valid`。
+- **原因**：单面观测可确定吸盘接触位置和方向，但箱体中心可能未知。两项有效性独立表达。
+- **提出人**：@kkozia188（Autonomy）
+- **影响域**：视觉和 Autonomy 锁同一接口 SHA 同窗重编并重启。嵌套消息布局改变，须协同切换或回滚。
+
 ### 破坏性：N-01 公共成功终态以 Nav2 成功为准
 
 - **接口**：N-01 `/navigation/navigate_to_pose`，`robot_navigation_interfaces/action/NavigateToPoseTask`。IDL 不变。
