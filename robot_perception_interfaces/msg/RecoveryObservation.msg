@@ -16,3 +16,7 @@ float32 confidence
 geometry_msgs/PoseStamped face_center_pose
 # 面中心和完整朝向均确定时为 true；绕法向存在未约定的对称歧义时为 false。
 bool face_center_pose_valid
+# 沿 face_center_pose 局部 X/Y/Z 的整箱完整边长，单位米。Z 是沿面法向的整箱厚度。
+geometry_msgs/Vector3 face_frame_box_dimensions_m
+# 面位姿有效且三个轴长均已唯一确定、有限且为正时置 true。等长 SKU 轴互换可得到同一尺寸向量。
+bool face_frame_box_dimensions_valid
