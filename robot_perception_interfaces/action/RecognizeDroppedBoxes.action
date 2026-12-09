@@ -3,7 +3,7 @@ robot_system_interfaces/OperationContext context
 # 导航 DetectDroppedBoxes 的 ROS Goal UUID，Result 原样返回。
 unique_identifier_msgs/UUID detection_goal_id
 string navigation_map_version
-# 以下数组同长同序，每次 1 或 2 项。
+# 以下数组同长同序，每次至少 1 项，包含本轮全部候选，candidate_ids 唯一。
 string[] candidate_ids
 # 沿用导航结果的坐标系（odom）。
 string frame_id

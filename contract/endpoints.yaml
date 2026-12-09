@@ -982,7 +982,7 @@ endpoints:
     producer: perception
     consumers: [autonomy]
     qos: Q_DEFAULT
-    constraint: "每次 1 或 2 个区域，各数组同长同序；detection_goal_id 为导航检测的 Goal UUID，原样返回；按候选观测时刻的 TF 把 odom 下 XY 转到 map；必须配置真实的地面高度和搜索高度，缺失时明确失败，不假设 z=0；候选区域必须进入相机视野；箱心位姿与选中箱面位姿独立有效；face_center_pose 用曝光时刻 TF 转到 map，+Z 朝箱外，+X 为可重复定向的箱边，+Y=+Z×+X；无等价约定且滚转不确定时面无效；dimensions_m 是整箱局部轴尺寸，单面边长不得充作整箱尺寸；face_frame_box_dimensions_valid=true 要求面位姿有效、沿面 X/Y/Z 的整箱边长唯一且均为有限正数，Z 为箱厚；单面回收按实际工具姿态投影该向量；sku_known 仅在视觉独立识别或可靠关联到已知掉箱 SKU 时置真，歧义或冲突时保留未知；看不到时返回 NOT_OBSERVABLE，不报 NOT_FOUND；不修改正常箱子库；与 P-IF-08 共用相机和头部，冲突时后到的请求返回忙；navigation_map_version 填快照里的 map 坐标身份；与 P-IF-08 和首次搜索互斥，忙时拒绝、不排队，Autonomy 等在途更新结束且 readiness dropped_box_recognition 就绪后再发"
+    constraint: "一轮检测的全部候选区域放入同一 Goal（至少一个，ID 唯一），各数组同长同序；每个实测箱只返回一条观测，matched_candidate_ids 按 Goal 顺序列出匹配区域，单值关联只用于唯一匹配；部分区域不可见时由 region_results 单独说明，有有效匹配观测可返回成功；detection_goal_id 为导航检测的 Goal UUID，原样返回；按候选观测时刻的 TF 把 odom 下 XY 转到 map；必须配置真实的地面高度和搜索高度，缺失时明确失败，不假设 z=0；候选区域必须进入相机视野；箱心位姿与选中箱面位姿独立有效；face_center_pose 用曝光时刻 TF 转到 map，+Z 朝箱外，+X 为可重复定向的箱边，+Y=+Z×+X；无等价约定且滚转不确定时面无效；dimensions_m 是整箱局部轴尺寸，单面边长不得充作整箱尺寸；face_frame_box_dimensions_valid=true 要求面位姿有效、沿面 X/Y/Z 的整箱边长唯一且均为有限正数，Z 为箱厚；单面回收按实际工具姿态投影该向量；sku_known 仅在视觉独立识别或可靠关联到已知掉箱 SKU 时置真，歧义或冲突时保留未知；看不到时返回 NOT_OBSERVABLE，不报 NOT_FOUND；不修改正常箱子库；与 P-IF-08 共用相机和头部，冲突时后到的请求返回忙；navigation_map_version 填快照里的 map 坐标身份；与 P-IF-08 和首次搜索互斥，忙时拒绝、不排队，Autonomy 等在途更新结束且 readiness dropped_box_recognition 就绪后再发"
 
   - id: P-IF-14
     ros_name: /perception/finish_wall_observation

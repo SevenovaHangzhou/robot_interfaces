@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 新增：掉箱精识别一次处理全部候选区域
+
+- **接口**：P-IF-06 `RecoveryObservation.matched_candidate_ids` 为 `string[]`。
+- **原因**：同一实测箱可匹配多个粗候选区域，分批识别可能重复计箱。
+- **提出人**：@kkozia188（Autonomy）
+- **影响域**：视觉与 Autonomy 同窗重编和部署。每个实测箱仅一条观测，区域覆盖状态独立返回。
+
 ### 新增：掉箱观测支持独立箱面位姿
 
 - **接口**：P-IF-06 `RecognizeDroppedBoxes.Result.observations[]` 的 `RecoveryObservation` 增加 `face_center_pose`、`face_center_pose_valid`、`face_frame_box_dimensions_m` 和 `face_frame_box_dimensions_valid`。面轴三边为米制整箱边长，沿法向的厚度用于侧躺箱回收。
