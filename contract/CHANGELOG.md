@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 破坏性：Rolling固定15轴，追加升降
+
+- **接口**：M-09 `robot_motion_interfaces/msg/RollingJointPoint`，positions/velocities 从 float64[14] 改为 float64[15]，话题、消息名及其余字段不变。
+- **原因**：研华整机运控发送双臂与升降共15轴，旧14轴数组无法传递升降；用户确认固定15轴且不保留14轴输入兼容。
+- **提出人**：@ZhuLongZhuo（本机 Git 署名）
+- **影响域**：Motion、RT-Control。两域、Rolling发送客户端及操作台须统一重编并同批切换或回滚；不原子升级会造成ROS消息布局不一致、无法通信。顺序为右臂7轴、左臂7轴、updown；双臂rad/rad/s，升降m/m/s；所有点显式包含全部15轴。当前为未发布源码候选，接口所有者与消费域评审、发布及现场验证待执行。控制端在同一候选分支引用本次接口提交；尚未推送或部署。
+
 ### 新增：掉箱观测支持独立箱面位姿
 
 - **接口**：P-IF-06 `RecognizeDroppedBoxes.Result.observations[]` 的 `RecoveryObservation` 增加 `face_center_pose`、`face_center_pose_valid`、`face_frame_box_dimensions_m` 和 `face_frame_box_dimensions_valid`。面轴三边为米制整箱边长，沿法向的厚度用于侧躺箱回收。

@@ -25,13 +25,20 @@ class V3RollingAxesTest(unittest.TestCase):
 
     def test_trajectory_endpoints_reference_the_same_axis_set(self):
         endpoints = {entry["id"]: entry for entry in self.contract["endpoints"]}
-        # Rolling 仍是固定 14 轴数组；FJT 与流式轨迹走 arms_jtc，含升降共 15 轴
-        self.assertEqual(endpoints["M-09"]["axis_set"], "v3_dual_arm")
+        # Rolling、FJT与流式轨迹均为双臂加升降15轴
+        self.assertEqual(endpoints["M-09"]["axis_set"], "v3_dual_arm_updown")
         for identifier in ("R-IN-02", "R-IN-22"):
             self.assertEqual(endpoints[identifier]["axis_set"], "v3_dual_arm_updown")
         axes = self.contract["axis_sets"]["v3_dual_arm_updown"]
         self.assertEqual(axes["joint_names"], NAMES + ["updown"])
         self.assertEqual(axes["count"], 15)
+
+    def test_rolling_wire_is_fixed_fifteen(self):
+        point = (ROOT / "robot_motion_interfaces/msg/RollingJointPoint.msg").read_text()
+        self.assertIn("float64[15] positions", point)
+        self.assertIn("float64[15] velocities", point)
+        self.assertNotIn("float64[14]", point)
+        self.assertNotIn("float64[<=15]", point)
 
     def test_gate_rejects_unknown_axis_reference(self):
         document = copy.deepcopy(self.contract)

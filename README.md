@@ -66,10 +66,12 @@ ROS 标准类型不会为了目录对称而包装一层。`/rt/base/cmd_vel`、`
 
 ## V3 轴合同与兼容边界
 
-V3 FJT/Rolling 只控制双臂：`right_joint1..7` 后接 `left_joint1..7`，14个旋转轴的
-position 全为 rad、velocity 全为 rad/s。Updown、PP、头部和底盘均为独立资源。
-`contract/endpoints.yaml` 的 `axis_sets.v3_dual_arm` 保存轴序与哈希；Motion 必须用该哈希
-打开会话，旧双六轴＋turn＋updown 的14元素数组不兼容，不得只换哈希后重放旧轨迹。
+V3 FJT、流式关节轨迹和 Rolling 使用双臂加升降15轴。Rolling 严格按
+`right_joint1..7`、`left_joint1..7`、`updown` 的固定顺序；双臂使用 rad/rad/s，
+升降使用 m/m/s，位置和速度均为 `float64[15]`。每点显式包含所有轴，静止升降也不能省略。
+`contract/endpoints.yaml` 的 `axis_sets.v3_dual_arm_updown` 保存轴语义；FJT 按 joint_names 匹配。
+旧14轴 Rolling 二进制不兼容，Motion、发送客户端与 RT-Control 须统一重编并同批切换。
+头部和底盘继续使用各自接口。
 
 本轮迁移的是 RT 接口。G-01、P-01/P-02、M-08 仍保留旧消费者的 wire schema；N-17 的同名服务已迁入导航包，
 已标为 `legacy_only`；这不是它们已适配 V3 的承诺。旧固定25箱/15序列/0.74m、Turn阶段、
