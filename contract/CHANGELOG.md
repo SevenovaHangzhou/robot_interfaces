@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 破坏性：M-09 取消固定256点输入上限
+
+- **接口**：M-09 `robot_motion_interfaces/msg/RollingJointTargetBatch`，`points` 从有界序列改为无界序列，删除 `MAX_POINTS=256` 常量；每点固定15轴 q/v 不变。
+- **原因**：接收端按配置预算校验、准备和有界播放，避免256点成为传输硬上限。
+- **提出人**：@ZhuLongZhuo（本机）。
+- **影响域**：Motion、RT-Control 与台架发送客户端。源码与生成类型须统一接口 SHA 重编；同一维护窗口停止发送、切换发送端和接收端后恢复，不能混用旧 bounded 类型。回滚同时恢复两端旧接口和控制器配置。当前仅本地开发验证；控制端候选同步引用本次接口提交。未推送、发布或部署。
+
 ### 破坏性：Rolling固定15轴，追加升降
 
 - **接口**：M-09 `robot_motion_interfaces/msg/RollingJointPoint`，positions/velocities 从 float64[14] 改为 float64[15]，话题、消息名及其余字段不变。

@@ -32,7 +32,7 @@ inline constexpr std::chrono::milliseconds kStateMaxAge{200};
 struct Window
 {
   builtin_interfaces::msg::Time replace_from;
-  Batch::_points_type points;  // at most Batch::MAX_POINTS
+  Batch::_points_type points;  // no fixed wire point-count bound; receiver admission applies
   /// Last window of the trajectory; its last point must be at rest (M-09 final).
   bool final{false};
 };

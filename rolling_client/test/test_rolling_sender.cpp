@@ -62,6 +62,7 @@ protected:
     result.replace_from = motion_->now() + rclcpp::Duration(50ms);
     Point point;
     point.positions.fill(0.0);
+    point.positions.back() = -0.5;
     point.velocities.fill(0.0);
     result.points.push_back(point);
     return result;
@@ -97,6 +98,8 @@ TEST_F(RollingSenderTest, FirstBatchWaitsForTheControllerAndStartsTheStream)
   EXPECT_EQ(received.size(), 1U);
   EXPECT_EQ(received.front().epoch, 3U);
   EXPECT_EQ(received.front().sequence, 1U);
+  ASSERT_EQ(received.front().points.front().positions.size(), 15U);
+  EXPECT_DOUBLE_EQ(received.front().points.front().positions.back(), -0.5);
 
   ASSERT_TRUE(
     spinUntil(
@@ -106,4 +109,33 @@ TEST_F(RollingSenderTest, FirstBatchWaitsForTheControllerAndStartsTheStream)
 }
 
 }  // namespace
+
+TEST_F(RollingSenderTest, TransfersMoreThanTheFormerWireBoundThroughDds)
+{
+  RollingSender sender(*motion_, 100ms);
+  state_publisher_ = controller_->create_publisher<ControllerState>(
+    kStateTopic, robot_interfaces_qos::rolling_state());
+  Batch received;
+  auto reader = controller_->create_subscription<Batch>(
+    kCommandTopic, robot_interfaces_qos::rolling_command(),
+    [&received](const Batch & batch) {received = batch;});
+  auto trajectory = window();
+  trajectory.points.resize(4097);
+  trajectory.final = true;
+  for (std::size_t i = 0; i < trajectory.points.size(); ++i) {
+    trajectory.points[i].positions.back() = -0.5;
+    trajectory.points[i].time_from_start = rclcpp::Duration::from_nanoseconds(
+      static_cast<std::int64_t>(i) * 100000);
+  }
+  SendResult result = SendResult::kNotConnected;
+  ASSERT_TRUE(spinUntil([&] {return result == SendResult::kSent;}, [&] {
+    publishState(ControllerState::HOLDING, 0U);
+    result = sender.send(trajectory);
+  }));
+  ASSERT_TRUE(spinUntil([&] {return received.points.size() == 4097U;}));
+  EXPECT_TRUE(received.final);
+  EXPECT_EQ(received.points.back().time_from_start.nanosec, 409600000U);
+  EXPECT_DOUBLE_EQ(received.points.back().positions.back(), -0.5);
+}
+
 }  // namespace robot_interfaces_rolling_client

@@ -61,7 +61,7 @@ class RollingSchemaTest(unittest.TestCase):
                 "uint32 epoch",
                 "uint64 sequence",
                 "builtin_interfaces/Time replace_from",
-                "RollingJointPoint[<=256] points",
+                "RollingJointPoint[] points",
                 "bool final",
             ],
         )
