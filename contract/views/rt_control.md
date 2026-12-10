@@ -69,7 +69,7 @@
 | --- | --- | --- | --- | --- | --- |
 | N-04 | `/rt/base/cmd_vel` | Topic | `geometry_msgs/msg/Twist` | Navigation | Q_CONTROL；20～50 Hz；看门狗 500 ms；ROS 标准类型；由 navigation 域发送；Twist 无 header，看门狗只使用 RT 本地接收间隔；后续 Motion 接管底盘另立协议 |
 | N-07 | `/rt/base/terminal_rotation_request` | Topic | `std_msgs/msg/Bool` | Navigation | Q_CONTROL；50 Hz；看门狗 300 ms；ROS 标准类型；Navigation provides this request, as for N-04; design robot_driver#334 |
-| M-09 | `/rt/arms/rolling/target_batch` | Topic | `robot_motion_interfaces/msg/RollingJointTargetBatch` | Motion | Q_ROLLING_COMMAND；30 Hz；固定15轴：right_joint1..7、left_joint1..7、updown；双臂rad/rad/s，updown为m/m/s；位置和速度均为固定15项数组；所有点必须包含升降，静止轴也须显式下发；不支持14轴输入或自动补齐；从replace_from起替换缓冲轨迹 |
+| M-09 | `/rt/arms/rolling/target_batch` | Topic | `robot_motion_interfaces/msg/RollingJointTargetBatch` | Motion | Q_ROLLING_COMMAND；30 Hz；15 轴定长数组：right_joint1..7、left_joint1..7、updown；双臂 rad/rad/s，updown m/m/s；从 replace_from 起替换缓冲轨迹，不动的轴仍须包含 |
 
 ## 已删除的 endpoint
 

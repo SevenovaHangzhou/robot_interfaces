@@ -42,14 +42,14 @@
 - **接口**：M-09 `robot_motion_interfaces/msg/RollingJointTargetBatch`，`points` 从有界序列改为无界序列，删除 `MAX_POINTS=256` 常量；每点固定15轴 q/v 不变。
 - **原因**：接收端按配置预算校验、准备和有界播放，避免256点成为传输硬上限。
 - **提出人**：@ZhuLongZhuo（本机）。
-- **影响域**：Motion、RT-Control 与台架发送客户端。源码与生成类型须统一接口 SHA 重编；同一维护窗口停止发送、切换发送端和接收端后恢复，不能混用旧 bounded 类型。回滚同时恢复两端旧接口和控制器配置。当前仅本地开发验证；控制端候选同步引用本次接口提交。未推送、发布或部署。
+- **影响域**：Motion、RT-Control 与台架发送客户端。源码与生成类型须统一接口 SHA 重编；同一维护窗口停止发送、切换发送端和接收端后恢复，不能混用旧 bounded 类型。回滚同时恢复两端旧接口和控制器配置。候选关联 Draft PR #35，保留主线 #34 的停车契约；控制端同步引用本次接口提交。尚未发布或部署。
 
-### 破坏性：Rolling固定15轴，追加升降
+### 破坏性：Rolling 改为含升降的 15 轴，RT-Control 执行中本地刹停
 
-- **接口**：M-09 `robot_motion_interfaces/msg/RollingJointPoint`，positions/velocities 从 float64[14] 改为 float64[15]，话题、消息名及其余字段不变。
-- **原因**：研华整机运控发送双臂与升降共15轴，旧14轴数组无法传递升降；用户确认固定15轴且不保留14轴输入兼容。
-- **提出人**：@ZhuLongZhuo（本机 Git 署名）
-- **影响域**：Motion、RT-Control。两域、Rolling发送客户端及操作台须统一重编并同批切换或回滚；不原子升级会造成ROS消息布局不一致、无法通信。顺序为右臂7轴、左臂7轴、updown；双臂rad/rad/s，升降m/m/s；所有点显式包含全部15轴。当前为未发布源码候选，接口所有者与消费域评审、发布及现场验证待执行。控制端在同一候选分支引用本次接口提交；尚未推送或部署。
+- **接口**：M-09 `/rt/arms/rolling/target_batch`（`robot_motion_interfaces/msg/RollingJointPoint` 的 `positions`、`velocities` 由 `float64[14]` 改为 `float64[15]`，轴序 `axis_sets.v3_dual_arm_updown`：right_joint1..7、left_joint1..7、updown）；R-OUT-07 `/rt/arms/rolling/state`（`RollingJointControlState` 新增 `STOP_POSITION_GUARD=7`；`NOT_STOPPABLE` 保留常量值，RT-Control 不再产生）。M-09 准入不再按“任一点起能否停住”拒绝。
+- **原因**：研华整机运控按双臂加升降一起规划 Rolling，14 轴数组无法携带升降；按批次接收时推算停车可行性会把现场可执行的轨迹整批拒绝（NOT_STOPPABLE），改为 RT 每拍检查下一拍停点是否越出位置余量并就地刹停。研华 2026-12-10 起按本契约（现场候选 rolling-local-stop-pr4-20261210）运行，Home→相机位回放与现场 Rolling 测试通过（用户确认）。
+- **提出人**：@kkozia188（RT-Control）
+- **影响域**：Motion（生产者，必须改发 15 轴）、RT-Control（消费者）；台架 `robot_interfaces_rolling_client` 发送方同改。数组长度变化改变类型哈希：未同 SHA 升级时 ROS 2 两侧都能起、无报错，但 Rolling 话题完全不通，机械臂不执行 Rolling。须同一窗口把 Motion、RT-Control 锁到包含本改动的 SHA；回滚时双方一起退回上一 SHA。
 
 ### 新增：掉箱观测支持独立箱面位姿
 

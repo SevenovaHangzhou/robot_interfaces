@@ -1,7 +1,8 @@
-# One Rolling point (M-09): exactly 15 axes, in fixed protocol order.
-# Indices 0..6: right_joint1..7; indices 7..13: left_joint1..7 (rad, rad/s).
-# Index 14: updown (m, m/s). Every point includes the lift, even when stationary.
-# Time after the batch replace_from; the first point is 0.
+# One point of a rolling batch. Axis order and units: contract axis_sets.v3_dual_arm_updown
+# (right_joint1..7, then left_joint1..7, then updown; arm positions rad and velocities rad/s,
+# updown position m and velocity m/s). Every axis is present, including stationary axes.
+
+# Time after the batch's replace_from; the first point is 0.
 builtin_interfaces/Duration time_from_start
 float64[15] positions
 float64[15] velocities

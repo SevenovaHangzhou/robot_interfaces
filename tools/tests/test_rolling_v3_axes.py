@@ -1,4 +1,4 @@
-"""V3 axis order is a semantic contract, even though the wire arrays stay length 14."""
+"""V3 axis order is a semantic contract: Rolling uses fixed 15-axis arrays in this order."""
 
 import copy
 from pathlib import Path
@@ -25,20 +25,20 @@ class V3RollingAxesTest(unittest.TestCase):
 
     def test_trajectory_endpoints_reference_the_same_axis_set(self):
         endpoints = {entry["id"]: entry for entry in self.contract["endpoints"]}
-        # Rolling、FJT与流式轨迹均为双臂加升降15轴
-        self.assertEqual(endpoints["M-09"]["axis_set"], "v3_dual_arm_updown")
-        for identifier in ("R-IN-02", "R-IN-22"):
+        # Rolling 为定长 15 轴数组；FJT 与流式轨迹按名称匹配同一 15 轴集合
+        for identifier in ("M-09", "R-OUT-07", "R-IN-02", "R-IN-22"):
             self.assertEqual(endpoints[identifier]["axis_set"], "v3_dual_arm_updown")
         axes = self.contract["axis_sets"]["v3_dual_arm_updown"]
         self.assertEqual(axes["joint_names"], NAMES + ["updown"])
         self.assertEqual(axes["count"], 15)
 
-    def test_rolling_wire_is_fixed_fifteen(self):
+    def test_rolling_wire_arrays_match_the_axis_set(self):
         point = (ROOT / "robot_motion_interfaces/msg/RollingJointPoint.msg").read_text()
         self.assertIn("float64[15] positions", point)
         self.assertIn("float64[15] velocities", point)
-        self.assertNotIn("float64[14]", point)
-        self.assertNotIn("float64[<=15]", point)
+        state = (ROOT / "robot_rt_control_interfaces/msg/RollingJointControlState.msg").read_text()
+        self.assertIn("uint8 STOP_POSITION_GUARD=7", state)
+        self.assertIn("uint8 NOT_STOPPABLE=7", state)
 
     def test_gate_rejects_unknown_axis_reference(self):
         document = copy.deepcopy(self.contract)
