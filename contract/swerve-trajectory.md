@@ -30,7 +30,8 @@ Gazebo 在选定最终集成提交后统一构建消息及其消费者，不混�
 | Endpoint | 类型 | 方向 | QoS |
 | --- | --- | --- | --- |
 | N-08 `/rt/base/trajectory/command` | `robot_navigation_interfaces/msg/SwerveTrajectoryCommand` | Navigation → RT-Control | Q_CONTROL |
-| R-OUT-33 `/rt/base/trajectory/state` | `robot_rt_control_interfaces/msg/SwerveTrajectoryState` | RT-Control → Navigation | Q_ROLLING_STATE |
+| R-OUT-33 `/rt/base/trajectory/state` | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | RT-Control → Navigation | Q_ROLLING_STATE |
+| R-OUT-33C `/rt/base/trajectory/configuration` | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | RT-Control → Navigation | Q_LATCHED |
 
 命令和状态各只有一个授权生产者。`SwerveTrajectorySegment` 作为共享数值成员归 system；
 `SwerveTrajectoryConfiguration` 是 RT 提供的状态成员；没有 RT → navigation schema 依赖。
@@ -197,7 +198,7 @@ R-OUT-33 在节点存活时以 50 Hz 发布并在状态变化时发布。状态�
   HOLDING、reference 为零、末点、STOP_ACCEPTED 都不是物理停稳证据。
 - `command_ready` 汇总输入选择、使能/故障、同步/配置/恢复就绪，不是绕过既有 enable 的命令。
 
-`configuration_valid + configuration` 给导航同一 activation 内不可变的实际模型、普通运动上限、
+配置变更在重新配置并激活时生效。驱动发布保留的配置快照，导航按 activation_session 和非零 configuration_id 匹配。快照提供同一 activation 内不可变的实际模型、普通运动上限、
 时钟与停稳配置。模块 x/y/wheel_radius 用米；转向角及其导数用 rad 系；轮面速度/加速度用 m/s 系。
 body 线速度/加速度为二维范数界；角速度/加速度为绝对值界。
 equivalent jerk 的转动长度尺度是最远模块中心到车体原点距离，不是 wheel_radius。

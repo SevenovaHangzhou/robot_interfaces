@@ -31,7 +31,7 @@
 | N-06 | `/navigation/readiness` | Topic | `robot_system_interfaces/msg/DomainReadiness` | Autonomy | Q_LATCHED；1 Hz |
 | N-IF-16 | `/navigation/detect_dropped_boxes` | Action | `robot_navigation_interfaces/action/DetectDroppedBoxes` | Autonomy | — |
 
-## 本域消费（10 条）
+## 本域消费（11 条）
 
 | ID | ROS 名称 | 形式 | 类型 | 提供方 | 约束 |
 | --- | --- | --- | --- | --- | --- |
@@ -43,7 +43,8 @@
 | R-OUT-31 | `/rt/base/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | RT-Control | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型 |
 | R-OUT-31C | `/rt_control/chassis/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | RT-Control | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型 |
 | R-OUT-32 | `/rt_control/chassis/joint_states` | Topic | `sensor_msgs/msg/JointState` | RT-Control | Q_FAST_STATE；100 Hz；最大年龄 200 ms；ROS 标准类型 |
-| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryState` | RT-Control | Q_ROLLING_STATE；50 Hz；最大年龄 200 ms；轨迹集成候选，独立typed状态/回执；不改变R-OUT-31/31C的91项布局；见 contract/swerve-trajectory.md |
+| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | RT-Control | Q_ROLLING_STATE；50 Hz；最大年龄 200 ms；轨迹集成候选，独立typed状态/回执；不改变R-OUT-31/31C的91项布局；见 contract/swerve-trajectory.md |
+| R-OUT-33C | `/rt/base/trajectory/configuration` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | RT-Control | Q_LATCHED |
 | R-OUT-22 | `/rt/imu/data` | Topic | `sensor_msgs/msg/Imu` | RT-Control | Q_FAST_STATE；ROS 标准类型 |
 
 ## 已删除的 endpoint

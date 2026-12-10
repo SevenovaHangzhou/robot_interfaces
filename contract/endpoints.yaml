@@ -839,14 +839,23 @@ endpoints:
   - id: R-OUT-33
     ros_name: /rt/base/trajectory/state
     kind: topic
-    type: robot_rt_control_interfaces/msg/SwerveTrajectoryState
+    type: robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2
     producer: rt_control
     consumers: [navigation]
     qos: Q_ROLLING_STATE
     rate_hz: [50, 50]
     max_age_ms: 200
     note: "轨迹集成候选，独立typed状态/回执；不改变R-OUT-31/31C的91项布局；见 contract/swerve-trajectory.md"
-    constraint: "发布session/epoch、active/inflight/staged IDs、消费序号高水位、最新回执及独立停止原因、共同相位和剩余授权、有效参考及不可变实际几何/普通与制动限值；HOLDING/零参考/STOP_ACCEPTED不证明停稳，measured_stopped只来自新鲜有效轮速和观测舵速；ready不绕过使能/故障/对时；缺失或旧session状态不能授权；Q_ROLLING_STATE可靠volatile/depth5，deadline100ms/lifespan200ms"
+    constraint: "发布session/epoch、active/inflight/staged IDs、消费序号高水位、最新回执及独立停止原因、共同相位和剩余授权、有效参考及与配置快照匹配的 configuration_id；HOLDING/零参考/STOP_ACCEPTED不证明停稳，measured_stopped只来自新鲜有效轮速和观测舵速；ready不绕过使能/故障/对时；缺失或旧session状态不能授权；Q_ROLLING_STATE可靠volatile/depth5，deadline100ms/lifespan200ms"
+
+  - id: R-OUT-33C
+    ros_name: /rt/base/trajectory/configuration
+    kind: topic
+    type: robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot
+    producer: rt_control
+    consumers: [navigation]
+    qos: Q_LATCHED
+    constraint: "激活时发布该会话的固定配置。导航仅使用 activation_session 和非零 configuration_id 均与高频状态匹配的快照。"
 
   - id: R-OUT-20
     ros_name: /rt/sensors/state
@@ -1167,6 +1176,8 @@ endpoints:
 
 # 成员类型：被上述 endpoint 的载荷间接引用，不单独出现在 ROS graph。
 member_types:
+  # Retained for decoding historical rosbag samples of the original R-OUT-33 layout.
+  - robot_rt_control_interfaces/msg/SwerveTrajectoryState
   - robot_system_interfaces/msg/ErrorCode
   - robot_system_interfaces/msg/SwerveTrajectorySegment
   - robot_rt_control_interfaces/msg/SwerveTrajectoryConfiguration

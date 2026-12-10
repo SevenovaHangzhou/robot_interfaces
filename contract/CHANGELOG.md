@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 破坏性：轨迹配置按激活发布
+
+- **接口**：R-OUT-33 使用 SwerveTrajectoryStateV2，新增 R-OUT-33C SwerveTrajectoryConfigurationSnapshot。
+- **原因**：固定几何与限值此前随每帧 50 Hz 状态传输。可靠保留最近一次配置，支持晚启动订阅，消费者核对会话与配置标识后使用。
+- **提出人**：@ppp（现场导航需求）。
+- **影响域**：RT-Control、Navigation 和轨迹测试工具同步升级或回滚；原状态类型的订阅者无法接收新版状态。
+
 ### 新增：四舵轮轨迹命令、执行状态与独立制动能力集成候选
 
 - **接口**：N-08 `/rt/base/trajectory/command`（`robot_navigation_interfaces/msg/SwerveTrajectoryCommand`）、R-OUT-33 `/rt/base/trajectory/state`（`robot_rt_control_interfaces/msg/SwerveTrajectoryState`），以及成员 `robot_system_interfaces/msg/SwerveTrajectorySegment`、`robot_rt_control_interfaces/msg/SwerveTrajectoryConfiguration`；N-04 与 N-08 按控制器配置互斥。

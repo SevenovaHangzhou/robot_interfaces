@@ -21,6 +21,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/WheelObservation.msg"
   "msg/WheelObservationArray.msg"
   "msg/SwerveTrajectoryState.msg"
+  "msg/SwerveTrajectoryStateV2.msg"
+  "msg/SwerveTrajectoryConfigurationSnapshot.msg"
   "msg/SwerveTrajectoryConfiguration.msg"
   "srv/RtEnable.srv"
   "srv/SetEnabled.srv"
