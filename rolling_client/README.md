@@ -26,7 +26,7 @@ RollingSender sender(*node, std::chrono::milliseconds(100));  // 首批结果的
 // 每个规划周期（M-09：30 Hz）
 Window window;
 window.replace_from = replace_from;  // ROS 时间，不早于当前时刻 + 替换提前量
-window.points = points;              // 14 轴，首点 time_from_start = 0
+window.points = points;              // 15 轴，首点 time_from_start = 0
 window.final = last_window;          // 最后一个窗口：末点各轴速度为 0
 switch (sender.send(window)) {
   case SendResult::kSent: break;
