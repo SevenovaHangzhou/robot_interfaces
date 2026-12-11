@@ -87,6 +87,31 @@ navigation_execution_v1:
     invalid_value: NaN
     zero_fallback: false
 
+# Integration candidate; no implicit migration of deployed velocity consumers.
+swerve_trajectory:
+  status: local_implemented_unreleased
+  max_segments: 16
+  coefficient_order: ascending_normalized_u
+  module_ids: [1, 2, 3, 4]
+  max_inflight: 1
+  max_staged: 1
+  operations: {REPLACE: 1, STOP: 2}
+  segment_kinds: {MOTION: 0, STEER: 1}
+  phases: {TRACK: 1, STOPPING: 2, HOLDING: 3, FAULT: 4}
+  sequence_consumed_before_validation: true
+  stop_advances_epoch: true
+  duplicates_extend_authorization: false
+  handoff_rechecks_base_and_deadline: true
+  clock_jump_cancels_pending: true
+  receiver_may_modify_geometry: false
+  receiver_may_retime: false
+  track_uses_normal_limits: true
+  stop_uses_braking_limits: true
+  enhanced_terminal_rotation_limits: false
+  required_configuration: [minimum_lead_s, max_update_period_s, clock_error_bound_s,
+                           clock_jump_tolerance_s, geometry, motion_limits, braking_limits,
+                           max_centripetal_acceleration, measured_stop_thresholds, feedback_max_age_s]
+
 endpoints:
   - id: G-01
     legacy_only: true
@@ -193,7 +218,7 @@ endpoints:
     watchdog_ms: 500
     external_type: true
     note: "由 navigation 域发送；Twist 无 header，看门狗只使用 RT 本地接收间隔；后续 Motion 接管底盘另立协议"
-    constraint: "底盘速度入口，仅在 R-IN-23 为 VELOCITY_READY（使能后默认）时生效，FJT_READY 时不被接受；20～50 Hz；500 ms 本地接收超时；不与旧 `/cmd_vel_safe` 或未来第二 writer 并行生效；台架调试时 RT-Control 操作网页可替代 Navigation 发送，与 Navigation 互斥，同一时间只允许一个发送方"
+    constraint: "底盘速度入口，仅在 R-IN-23 为 VELOCITY_READY（使能后默认）且 SwerveController configure-time command_mode=velocity 时生效，FJT_READY 时不被接受；20～50 Hz；500 ms 本地接收超时；不与旧 `/cmd_vel_safe`、N-08 trajectory 或未来第二 writer 并行生效；台架调试时 RT-Control 操作网页可替代 Navigation 发送，与 Navigation 互斥，同一时间只允许一个发送方"
 
   - id: N-07
     ros_name: /rt/base/terminal_rotation_request
@@ -208,6 +233,16 @@ endpoints:
     note: "Navigation provides this request, as for N-04; design robot_driver#334"
     constraint: "Only a terminal-rotation intent, never enable or velocity authority; true renews a local monotonic lease valid through age <=300 ms, expired at >300 ms; false clears on the next core tick without waiting for lease expiry; inactive lifecycle, disable, fault, or leaving VELOCITY_READY clears and requires a new request; no retained/replayed request; see contract/navigation-execution-v1.md"
 
+
+  - id: N-08
+    ros_name: /rt/base/trajectory/command
+    kind: topic
+    type: robot_navigation_interfaces/msg/SwerveTrajectoryCommand
+    producer: navigation
+    consumers: [rt_control]
+    qos: Q_CONTROL
+    note: "轨迹集成候选，未正式发布；显式 configure-time command_mode=trajectory，默认 velocity 不变；见 contract/swerve-trajectory.md"
+    constraint: "REPLACE/STOP同一有界typed入口，REPLACE最多16段MOTION车体多项式或STEER零轮速舵角多项式及完整停车储备；普通TRACK按普通限值准入，STOP按独立制动限值核验；session/epoch/严格递增sequence，base_active_sequence与原始replace_from/valid_until绑定；单个在途和待交接；不得修改几何或重定时，重复不续期；STOP不等worker并推进epoch，迟到/重启/时钟跳变不得复活；保持VELOCITY_READY/CSP+CSV，与N-04互斥，不使用FJT或N-07增强旋转限值；Q_CONTROL可靠volatile/depth1"
 
   - id: N-05
     ros_name: /navigation/localization/status
@@ -801,6 +836,27 @@ endpoints:
     constraint: "Normalized measured feedback, not URDF /joint_states: module_1_steering/module_1_wheel through module_4_steering/module_4_wheel, matched by name; measured body heading rad, measured wheel position rad and velocity rad/s; steering velocity from valid hardware or >=2 fresh actual angle observations: advancing hardware sequence/time when available, otherwise supported strict host receive-age fall at1kHz versus4ms SYNC with advancing reconstructed local receive time; duplicates never differenced, ambiguous/reset continuity clears history; no invented device timestamp/sequence; invalid rate NaN, never fallback0 or reference rate; effort empty; frame_id=base_footprint; ROS age<=200ms future<=50ms; SensorDataQoS-compatible; preserve authoritative model/calibration/mapping; see contract/navigation-execution-v1.md"
 
 
+  - id: R-OUT-33
+    ros_name: /rt/base/trajectory/state
+    kind: topic
+    type: robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2
+    producer: rt_control
+    consumers: [navigation]
+    qos: Q_ROLLING_STATE
+    rate_hz: [50, 50]
+    max_age_ms: 200
+    note: "轨迹集成候选，独立typed状态/回执；不改变R-OUT-31/31C的91项布局；见 contract/swerve-trajectory.md"
+    constraint: "发布session/epoch、active/inflight/staged IDs、消费序号高水位、最新回执及独立停止原因、共同相位和剩余授权、有效参考及与配置快照匹配的 configuration_id；HOLDING/零参考/STOP_ACCEPTED不证明停稳，measured_stopped只来自新鲜有效轮速和观测舵速；ready不绕过使能/故障/对时；缺失或旧session状态不能授权；Q_ROLLING_STATE可靠volatile/depth5，deadline100ms/lifespan200ms"
+
+  - id: R-OUT-33C
+    ros_name: /rt/base/trajectory/configuration
+    kind: topic
+    type: robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot
+    producer: rt_control
+    consumers: [navigation]
+    qos: Q_LATCHED
+    constraint: "激活时发布该会话的固定配置。导航仅使用 activation_session 和非零 configuration_id 均与高频状态匹配的快照。"
+
   - id: R-OUT-20
     ros_name: /rt/sensors/state
     kind: topic
@@ -1120,7 +1176,11 @@ endpoints:
 
 # 成员类型：被上述 endpoint 的载荷间接引用，不单独出现在 ROS graph。
 member_types:
+  # Retained for decoding historical rosbag samples of the original R-OUT-33 layout.
+  - robot_rt_control_interfaces/msg/SwerveTrajectoryState
   - robot_system_interfaces/msg/ErrorCode
+  - robot_system_interfaces/msg/SwerveTrajectorySegment
+  - robot_rt_control_interfaces/msg/SwerveTrajectoryConfiguration
   - robot_system_interfaces/msg/ErrorInfo
   - robot_navigation_interfaces/msg/Landmark
   - robot_motion_interfaces/msg/DualArmPoseTargets
@@ -1152,6 +1212,8 @@ member_types:
 # 禁止的通信边。各域 CI 与联调 ros2 node info 复核。
 forbidden_edges:
   - {from: autonomy, to: /rt/base/cmd_vel}
+  - {from: autonomy, to: /rt/base/trajectory/command}
+  - {from: motion, to: /rt/base/trajectory/command}
   - {from: autonomy, to: /rt/arms/follow_joint_trajectory}
   - {from: autonomy, to: /rt/enable}
   - {from: autonomy, to: /rt/disable}

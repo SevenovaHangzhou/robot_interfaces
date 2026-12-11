@@ -58,6 +58,7 @@
 
 ## 本域禁止的通信边
 
+- 不得访问 `/rt/base/trajectory/command`
 - 不得访问 `/rt/vacuum/pump/set_enabled`
 - 不得访问 `/rt/led/set_rgbw`
 

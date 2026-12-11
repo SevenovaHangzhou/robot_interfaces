@@ -51,6 +51,21 @@
 - **提出人**：@kkozia188（Autonomy）
 - **影响域**：视觉和 Autonomy 锁同一接口 SHA 同窗重编并重启。嵌套消息布局改变，须协同切换或回滚。
 
+### 破坏性：轨迹配置按激活发布
+
+- **接口**：R-OUT-33 使用 SwerveTrajectoryStateV2，新增 R-OUT-33C SwerveTrajectoryConfigurationSnapshot。
+- **原因**：固定几何与限值此前随每帧 50 Hz 状态传输。可靠保留最近一次配置，支持晚启动订阅，消费者核对会话与配置标识后使用。
+- **提出人**：@ppp（现场导航需求）。
+- **影响域**：RT-Control、Navigation 和轨迹测试工具同步升级或回滚；原状态类型的订阅者无法接收新版状态。
+
+### 新增：四舵轮轨迹命令、执行状态与独立制动能力集成候选
+
+- **接口**：N-08 `/rt/base/trajectory/command`（`robot_navigation_interfaces/msg/SwerveTrajectoryCommand`）、R-OUT-33 `/rt/base/trajectory/state`（`robot_rt_control_interfaces/msg/SwerveTrajectoryState`），以及成员 `robot_system_interfaces/msg/SwerveTrajectorySegment`、`robot_rt_control_interfaces/msg/SwerveTrajectoryConfiguration`；N-04 与 N-08 按控制器配置互斥。
+- **原因**：导航需下发包含停车储备的共同轨迹，由实机独立准入和按时执行；12-07 交接发现旧接口副本缺能力字段、五字段顺序不同、普通 TRACK 与 STOP 上限口径混用。本分支从 main 集成已实现的轨迹接口，普通运动按普通限值，STOP 储备按独立制动限值，实测关节健康不受旧速度接口 ready 关闭影响。
+- **提出人**：@kkozia188（RT-Control，用户 2026-12-08 要求独立接口分支；Navigation 负责其消费者适配）。
+- **影响域**：Navigation、RT-Control；Gazebo 为测试消费者。四份轨迹消息的字段类型、顺序、常量和模块索引保持 `d9bdf9de22de281fc44f5a324e94095500d56f61`，仅修正文档/注释；不得采用另一份工作树的字段重排。新分支不表示正式发布，两端须统一最终完整 SHA 并重编生成消息和 typesupport。与 main 新增类型必须整体升级；与旧轨迹候选不因字段相同而免除源版本核对。先停稳、失能/停用再原子升级或回滚，不能只替换导航二进制。驱动行为基线 `21805c76a37bdf206f06d82ffb346939841fd9b1`；本分支未合并、未部署，评审/发布/实机验收另行进行。
+
+
 ### 破坏性：N-01 公共成功终态以 Nav2 成功为准
 
 - **接口**：N-01 `/navigation/navigate_to_pose`，`robot_navigation_interfaces/action/NavigateToPoseTask`。IDL 不变。
