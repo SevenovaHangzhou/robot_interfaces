@@ -1,4 +1,5 @@
-# Immutable for an activation. Match both fields with SwerveTrajectoryStateV2.
+# Immutable for an activation. Match session, configuration_id and limits_version with state.
 unique_identifier_msgs/UUID activation_session
 uint64 configuration_id
+uint64 limits_version
 robot_rt_control_interfaces/SwerveTrajectoryConfiguration configuration

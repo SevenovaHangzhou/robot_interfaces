@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 破坏性：舵轮 P0 下发分段包络并移除命令 valid_until
+
+- **接口**：N-08 `SwerveTrajectoryCommand` 删除 `valid_until`、新增 `limits_version`；`SwerveTrajectorySegment` 新增 38-double `SwerveSegmentBounds`。R-OUT-33 `SwerveTrajectoryStateV2` 与 R-OUT-33C 配置快照新增 `limits_version`，V2 新增拒绝详情和原因常量，已有常量值保持不变。trajectory 模式不再发布 R-OUT-31/31C，R-OUT-32 保留。
+- **原因**：导航已经对最终请求验证完整区间包络；P0 电控按自身限值复核包络并同步准入，采用单映像实时执行、ROS 整数交接相位及 steady 停车计时，取消独立授权期限与时钟误差上界。已有待生效轨迹拒绝新 REPLACE；HOLDING 按参考舵角衔接，停稳只在准入检查。决策见 [ELECTRI-281](https://linear.app/sevenova/issue/ELECTRI-281) / [robot_driver#406](https://github.com/SevenovaHangzhou/robot_driver/issues/406)。
+- **提出人**：@kkozia188（RT-Control，负责人兼接口负责人在执行会话批准 P0 方案）。
+- **影响域**：Navigation、RT-Control 及轨迹测试/Gazebo 消费者须统一接口 SHA 和协调库源码锁，重编消息和 typesupport 后同窗升级。嵌套字段和命令布局改变，不同步会导致 ROS 类型不匹配、话题不通，不能只更新一端。部署前停稳、失能/停用；失败时两端共同恢复 C0 基线 `250a91b` 与对应旧实现/配置。V2 的旧期限、inflight 和误差上界字段在 P0 保留为零，不恢复其旧机制。当前未发布、未部署，详见 `contract/swerve-trajectory.md`。
+
 ### 破坏性：Rolling 改为含升降的 15 轴，RT-Control 执行中本地刹停
 
 - **接口**：M-09 `/rt/arms/rolling/target_batch`（`robot_motion_interfaces/msg/RollingJointPoint` 的 `positions`、`velocities` 由 `float64[14]` 改为 `float64[15]`，轴序 `axis_sets.v3_dual_arm_updown`：right_joint1..7、left_joint1..7、updown）；R-OUT-07 `/rt/arms/rolling/state`（`RollingJointControlState` 新增 `STOP_POSITION_GUARD=7`；`NOT_STOPPABLE` 保留常量值，RT-Control 不再产生）。M-09 准入不再按“任一点起能否停住”拒绝。

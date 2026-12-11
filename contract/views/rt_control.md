@@ -50,10 +50,10 @@
 | R-OUT-19H | `/rt/ultrasonic/channel8/range` | Topic | `sensor_msgs/msg/Range` | Autonomy | Q_FAST_STATE；最大年龄 2500 ms；ROS 标准类型 |
 | R-OUT-29 | `/rt/base/wheel_observations` | Topic | `robot_rt_control_interfaces/msg/WheelObservationArray` | Navigation、Motion | Q_FAST_STATE；100 Hz；逐轮观测，供导航逐轮融合；与 R-OUT-02 同源，导航不得把两者同时作为独立观测 |
 | R-OUT-30 | `/rt/base/terminal_rotation_active` | Topic | `std_msgs/msg/Bool` | Navigation、Autonomy | Q_CONTROL；50 Hz；最大年龄 300 ms；ROS 标准类型 |
-| R-OUT-31 | `/rt/base/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型 |
-| R-OUT-31C | `/rt_control/chassis/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型 |
+| R-OUT-31 | `/rt/base/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
+| R-OUT-31C | `/rt_control/chassis/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
 | R-OUT-32 | `/rt_control/chassis/joint_states` | Topic | `sensor_msgs/msg/JointState` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 200 ms；ROS 标准类型 |
-| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | Navigation | Q_ROLLING_STATE；50 Hz；最大年龄 200 ms；轨迹集成候选，独立typed状态/回执；不改变R-OUT-31/31C的91项布局；见 contract/swerve-trajectory.md |
+| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | Navigation | Q_ROLLING_STATE；50 Hz；最大年龄 200 ms；P0轨迹状态/回执；trajectory模式不发布旧91字段状态，保留joint_states；见 contract/swerve-trajectory.md |
 | R-OUT-33C | `/rt/base/trajectory/configuration` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | Navigation | Q_LATCHED |
 | R-OUT-20 | `/rt/sensors/state` | Topic | `robot_rt_control_interfaces/msg/SensorStatusArray` | Motion、Autonomy | Q_STATE |
 | R-OUT-21 | `/rt/infrared/state` | Topic | `robot_rt_control_interfaces/msg/DigitalInputStateArray` | Autonomy | Q_STATE |

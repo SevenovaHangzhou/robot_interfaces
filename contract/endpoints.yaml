@@ -93,22 +93,29 @@ swerve_trajectory:
   max_segments: 16
   coefficient_order: ascending_normalized_u
   module_ids: [1, 2, 3, 4]
-  max_inflight: 1
+  max_inflight: 0
   max_staged: 1
+  admission: synchronous_callback
+  bounds_provider: navigation
+  bounds_recomputed_by_receiver: false
+  limits_version_required: true
   operations: {REPLACE: 1, STOP: 2}
   segment_kinds: {MOTION: 0, STEER: 1}
   phases: {TRACK: 1, STOPPING: 2, HOLDING: 3, FAULT: 4}
   sequence_consumed_before_validation: true
   stop_advances_epoch: true
   duplicates_extend_authorization: false
-  handoff_rechecks_base_and_deadline: true
+  handoff_rechecks_epoch_and_base: true
+  pending_replacement_policy: reject_new
+  phase_time: integer_ros_nanoseconds
+  stop_time: steady_clock
   clock_jump_cancels_pending: true
   receiver_may_modify_geometry: false
   receiver_may_retime: false
   track_uses_normal_limits: true
   stop_uses_braking_limits: true
   enhanced_terminal_rotation_limits: false
-  required_configuration: [minimum_lead_s, max_update_period_s, clock_error_bound_s,
+  required_configuration: [minimum_lead_s, max_update_period_s, trajectory_handoff_margin_s,
                            clock_jump_tolerance_s, geometry, motion_limits, braking_limits,
                            max_centripetal_acceleration, measured_stop_thresholds, feedback_max_age_s]
 
@@ -242,7 +249,7 @@ endpoints:
     consumers: [rt_control]
     qos: Q_CONTROL
     note: "轨迹集成候选，未正式发布；显式 configure-time command_mode=trajectory，默认 velocity 不变；见 contract/swerve-trajectory.md"
-    constraint: "REPLACE/STOP同一有界typed入口，REPLACE最多16段MOTION车体多项式或STEER零轮速舵角多项式及完整停车储备；普通TRACK按普通限值准入，STOP按独立制动限值核验；session/epoch/严格递增sequence，base_active_sequence与原始replace_from/valid_until绑定；单个在途和待交接；不得修改几何或重定时，重复不续期；STOP不等worker并推进epoch，迟到/重启/时钟跳变不得复活；保持VELOCITY_READY/CSP+CSV，与N-04互斥，不使用FJT或N-07增强旋转限值；Q_CONTROL可靠volatile/depth1"
+    constraint: "P0同步准入；REPLACE最多16段MOTION/STEER及每段完整38-double包络和停车储备；导航认证最终请求，RT按自身普通/制动限值复核包络，不重复区间计算；回填limits_version；session/epoch/严格递增sequence与base_active_sequence、replace_from绑定，无valid_until；已有待生效轨迹则BUSY，不覆盖；交接相位按ROS整数时间差计算，STOP按steady时间停车；HOLDING以参考舵角衔接，measured_stopped仅准入时检查；STOP设置原子请求并使旧epoch失效；保持VELOCITY_READY/CSP+CSV，与N-04互斥；见contract/swerve-trajectory.md"
 
   - id: N-05
     ros_name: /navigation/localization/status
@@ -809,6 +816,7 @@ endpoints:
     rate_hz: [100, 100]
     max_age_ms: 100
     external_type: true
+    note: "仅velocity模式发布；trajectory模式不创建此旧执行状态话题"
     constraint: "Exactly 91 fields: v1 27 header + four 16-field modules; timestamp index1, sequence index2; unique physical module IDs1..4 permit block reorder; ready=1 requires all91 finite, status1/2/3, ROS age<=100ms and future<=10ms with advancing stamps; actual core TranslationBranch, Holding, Gate, Release and FlipHysteresis; wheel speed m/s; unavailable feedback stays NaN and invalid, never commands or stale data restamped; authoritative driver mapping/calibration unchanged; see contract/navigation-execution-v1.md"
 
   - id: R-OUT-31C
@@ -821,6 +829,7 @@ endpoints:
     rate_hz: [100, 100]
     max_age_ms: 100
     external_type: true
+    note: "仅velocity模式发布；trajectory模式不创建此旧执行状态话题"
     constraint: "Published Navigation v3.0.4 compatibility endpoint: identical v1 27+4x16 layout/data/sequence/ROS timestamp from the same captured snapshot as R-OUT-31; select one alias, never fuse both; SensorDataQoS-compatible; withdrawn undeployed PR24 layout must never be published or mixed on this endpoint"
 
   - id: R-OUT-32
@@ -845,8 +854,8 @@ endpoints:
     qos: Q_ROLLING_STATE
     rate_hz: [50, 50]
     max_age_ms: 200
-    note: "轨迹集成候选，独立typed状态/回执；不改变R-OUT-31/31C的91项布局；见 contract/swerve-trajectory.md"
-    constraint: "发布session/epoch、active/inflight/staged IDs、消费序号高水位、最新回执及独立停止原因、共同相位和剩余授权、有效参考及与配置快照匹配的 configuration_id；HOLDING/零参考/STOP_ACCEPTED不证明停稳，measured_stopped只来自新鲜有效轮速和观测舵速；ready不绕过使能/故障/对时；缺失或旧session状态不能授权；Q_ROLLING_STATE可靠volatile/depth5，deadline100ms/lifespan200ms"
+    note: "P0轨迹状态/回执；trajectory模式不发布旧91字段状态，保留joint_states；见 contract/swerve-trajectory.md"
+    constraint: "发布session/epoch、active/staged序号、消费高水位、回执、独立停车原因及limits_version；reject_segment为0..15或255不适用，reject_quantity标识物理量，reject_value/reject_limit给出SI值与限值；HOLDING衔接使用参考舵角，measured_stopped仅来自可信实测；RESULT_STAGED表示同步准入接受，是否激活另看RESULT_ACTIVATED及active_sequence；inflight_sequence、clock_error_bound_s、active/staged_valid_until、authorization_remaining_s在P0保留为零，不参与准入；configuration_id及limits_version匹配配置快照；Q_ROLLING_STATE可靠volatile/depth5，deadline100ms/lifespan200ms"
 
   - id: R-OUT-33C
     ros_name: /rt/base/trajectory/configuration
@@ -855,7 +864,7 @@ endpoints:
     producer: rt_control
     consumers: [navigation]
     qos: Q_LATCHED
-    constraint: "激活时发布该会话的固定配置。导航仅使用 activation_session 和非零 configuration_id 均与高频状态匹配的快照。"
+    constraint: "激活时发布该会话固定配置；导航仅使用activation_session、非零configuration_id及limits_version均与状态匹配的快照；limits_version原样回填REPLACE，不自行计算；clock_error_bound_s在P0为零且非必需配置。"
 
   - id: R-OUT-20
     ros_name: /rt/sensors/state
@@ -1180,6 +1189,7 @@ member_types:
   - robot_rt_control_interfaces/msg/SwerveTrajectoryState
   - robot_system_interfaces/msg/ErrorCode
   - robot_system_interfaces/msg/SwerveTrajectorySegment
+  - robot_system_interfaces/msg/SwerveSegmentBounds
   - robot_rt_control_interfaces/msg/SwerveTrajectoryConfiguration
   - robot_system_interfaces/msg/ErrorInfo
   - robot_navigation_interfaces/msg/Landmark

@@ -14,14 +14,14 @@ uint64 sequence
 # REPLACE only: currently executing sequence, or 0 when holding without a path.
 # Must still match at handoff. Never refers to a staged/inflight command.
 uint64 base_active_sequence
-# REPLACE only: original shared-ROS-time start and exclusive TRACK authorization
-# end. Arrival/validation/retransmission MUST NOT move either timestamp.
+# REPLACE only: shared ROS start; arrival/validation/retransmission cannot move it.
 builtin_interfaces/Time replace_from
-builtin_interfaces/Time valid_until
+# Echo the RT-Control state/configuration value without recomputing it.
+uint64 limits_version
 # Normal tracking ends at this nominal s; 0 < track_end_s < sum(duration_s).
 # Remaining geometry is stopping reserve, never ordinary TRACK authorization.
 float64 track_end_s
 # REPLACE: 1..16 segments, complete immutable geometry including stop reserve.
-# STOP: empty; all REPLACE-only scalars/times zero. STOP does not wait for geometry,
-# clock synchronization or the non-RT validation worker.
+# STOP: empty; all REPLACE-only scalars/times zero. The serialized non-RT callback
+# sets an atomic STOP request; no geometry or clock validation is required for STOP.
 robot_system_interfaces/SwerveTrajectorySegment[<=16] segments

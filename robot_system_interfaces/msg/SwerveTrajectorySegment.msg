@@ -23,3 +23,5 @@ float64[4] steering_acceleration
 # follows theta_i(u) = sum(steering_coefficients[6*i+k]*u^k), k=0..5, rad, on the same
 # continuous branch as steering_angle. MOTION: all 24 values zero.
 float64[24] steering_coefficients
+# Envelope of this exact segment, from the same final admitted request.
+robot_system_interfaces/SwerveSegmentBounds bounds

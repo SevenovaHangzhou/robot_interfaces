@@ -36,12 +36,13 @@ float64 max_centripetal_acceleration
 # max_steering_acceleration/jerk used by ordinary motion.
 float64[4] max_steering_braking_acceleration
 float64[4] max_steering_braking_jerk
-# Seconds: lead > clock error bound >=0; jump tolerance >0. Explicit config,
+# Seconds: minimum future handoff lead; jump tolerance >0. Explicit config,
 # never inferred from DDS latency. Synchronization validity is a separate state.
 float64 minimum_lead_s
-# Maximum supported RT update interval [s], finite >0; reserve one interval
-# before TRACK/authorization cutoff for beginning common-phase stopping.
+# Maximum supported RT update interval [s], finite >0; only cycle-validity checking.
+# P0 stopping/handoff margin is independent (trajectory_handoff_margin_s).
 float64 max_update_period_s
+# Reserved in P0: zero; not a required parameter or an admission condition.
 float64 clock_error_bound_s
 float64 clock_jump_tolerance_s
 # Actual observation/stop criteria: >0 seconds, m/s and rad/s thresholds.
