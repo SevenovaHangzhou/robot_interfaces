@@ -34,7 +34,7 @@
 | R-IN-16 | `/rt/head/move` | Action | `robot_rt_control_interfaces/action/MoveHead` | Perception | — |
 | R-OUT-01 | `/tf` | Topic | `tf2_msgs/msg/TFMessage` | Perception、Motion、Navigation、Autonomy | ROS 标准类型；robot_state_publisher 发布本体动态 TF |
 | R-OUT-01S | `/tf_static` | Topic | `tf2_msgs/msg/TFMessage` | Perception、Motion、Navigation、Autonomy | Q_LATCHED；ROS 标准类型；robot_state_publisher 发布本体固定坐标边 |
-| R-OUT-02 | `/rt/base/odom` | Topic | `nav_msgs/msg/Odometry` | Perception、Navigation | Q_FAST_STATE；50 Hz；最大年龄 200 ms；ROS 标准类型；frame_id=odom，child_frame_id=base_footprint；rt-control 不发 odom→base_footprint TF |
+| R-OUT-02 | `/rt/base/odom` | Topic | `nav_msgs/msg/Odometry` | Perception、Navigation | Q_FAST_STATE；100 Hz；最大年龄 200 ms；ROS 标准类型；frame_id=odom，child_frame_id=base_footprint；rt-control 不发 odom→base_footprint TF |
 | R-OUT-03 | `/joint_states` | Topic | `sensor_msgs/msg/JointState` | Motion、Perception、Autonomy | Q_FAST_STATE；ROS 标准类型；整机各受管模块按真实采样时间发布不重叠关节子集；一关节一个权威来源；有效性与时效由模块状态配套表达 |
 | R-OUT-04L | `/rt/battery/left/state` | Topic | `sensor_msgs/msg/BatteryState` | Autonomy | Q_STATE；0.2 Hz；ROS 标准类型；BMS 周期 5 s；只读，不作为业务控制入口 |
 | R-OUT-04R | `/rt/battery/right/state` | Topic | `sensor_msgs/msg/BatteryState` | Autonomy | Q_STATE；0.2 Hz；ROS 标准类型；BMS 周期 5 s；只读，不作为业务控制入口 |
@@ -53,7 +53,7 @@
 | R-OUT-31 | `/rt/base/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
 | R-OUT-31C | `/rt_control/chassis/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
 | R-OUT-32 | `/rt_control/chassis/joint_states` | Topic | `sensor_msgs/msg/JointState` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 200 ms；ROS 标准类型 |
-| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | Navigation | Q_ROLLING_STATE；50 Hz；最大年龄 200 ms；P0轨迹状态/回执；trajectory模式不发布旧91字段状态，保留joint_states；见 contract/swerve-trajectory.md |
+| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | Navigation | Q_ROLLING_STATE；100 Hz；最大年龄 200 ms；P0轨迹状态/回执；激活前取消使用 RESULT_CANCELED 与 reason；trajectory 模式保留 joint_states，不发布旧91字段状态；见 contract/swerve-trajectory.md |
 | R-OUT-33C | `/rt/base/trajectory/configuration` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | Navigation | Q_LATCHED |
 | R-OUT-20 | `/rt/sensors/state` | Topic | `robot_rt_control_interfaces/msg/SensorStatusArray` | Motion、Autonomy | Q_STATE |
 | R-OUT-21 | `/rt/infrared/state` | Topic | `robot_rt_control_interfaces/msg/DigitalInputStateArray` | Autonomy | Q_STATE |

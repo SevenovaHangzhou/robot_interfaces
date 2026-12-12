@@ -620,11 +620,11 @@ endpoints:
     producer: rt_control
     consumers: [perception, navigation]
     qos: Q_FAST_STATE
-    rate_hz: [50, 50]
+    rate_hz: [100, 100]
     max_age_ms: 200
     external_type: true
     note: frame_id=odom，child_frame_id=base_footprint；rt-control 不发 odom→base_footprint TF
-    constraint: "`frame_id=odom`、`child_frame_id=base_footprint`；`Q_FAST_STATE`；50 Hz；**不作为到站或停稳最终证据**"
+    constraint: "`frame_id=odom`、`child_frame_id=base_footprint`；`Q_FAST_STATE`；100 Hz；**不作为到站或停稳最终证据**"
 
 
   - id: R-OUT-03
@@ -852,9 +852,9 @@ endpoints:
     producer: rt_control
     consumers: [navigation]
     qos: Q_ROLLING_STATE
-    rate_hz: [50, 50]
+    rate_hz: [100, 100]
     max_age_ms: 200
-    note: "P0轨迹状态/回执；trajectory模式不发布旧91字段状态，保留joint_states；见 contract/swerve-trajectory.md"
+    note: "P0轨迹状态/回执；激活前取消使用 RESULT_CANCELED 与 reason；trajectory 模式保留 joint_states，不发布旧91字段状态；见 contract/swerve-trajectory.md"
     constraint: "发布session/epoch、active/staged序号、消费高水位、回执、独立停车原因及limits_version；reject_segment为0..15或255不适用，reject_quantity标识物理量，reject_value/reject_limit给出SI值与限值；HOLDING衔接使用参考舵角，measured_stopped仅来自可信实测；RESULT_STAGED表示同步准入接受，是否激活另看RESULT_ACTIVATED及active_sequence；inflight_sequence、clock_error_bound_s、active/staged_valid_until、authorization_remaining_s在P0保留为零，不参与准入；configuration_id及limits_version匹配配置快照；Q_ROLLING_STATE可靠volatile/depth5，deadline100ms/lifespan200ms"
 
   - id: R-OUT-33C

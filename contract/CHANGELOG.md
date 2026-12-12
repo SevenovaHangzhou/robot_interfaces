@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 非破坏性：底盘动态反馈统一为 100 Hz，明确待生效取消回执
+
+- **接口**：R-OUT-02、R-OUT-33 从 50 Hz 提升到 R-OUT-32 的 100 Hz；沿用 RESULT_CANCELED 和现有原因码，消息布局和 QoS 不变。
+- **原因**：避免候选取消后仍显示等待激活，统一底盘采样时刻并缩短回执等待时间（ELECTRI-281）。
+- **提出人**：@kkozia188（RT-Control）
+- **影响域**：RT-Control、Navigation、Perception、Autonomy 同步版本并核对订阅负载；融合 /odom 不变。回滚时同步恢复旧版本。
+
 ### 破坏性：舵轮 P0 下发分段包络并移除命令 valid_until
 
 - **接口**：N-08 `SwerveTrajectoryCommand` 删除 `valid_until`、新增 `limits_version`；`SwerveTrajectorySegment` 新增 38-double `SwerveSegmentBounds`。R-OUT-33 `SwerveTrajectoryStateV2` 与 R-OUT-33C 配置快照新增 `limits_version`，V2 新增拒绝详情和原因常量，已有常量值保持不变。trajectory 模式不再发布 R-OUT-31/31C，R-OUT-32 保留。

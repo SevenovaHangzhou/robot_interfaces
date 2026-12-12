@@ -60,6 +60,8 @@ HOLDING 出发使用电控发布的**参考舵角**，不是实测舵角；新�
 
 准入接受沿用 `RESULT_STAGED=2`，表示映像已发布；实际激活以 active_sequence 和 `RESULT_ACTIVATED=3` 为准。实时侧核对映像当前轨迹身份，不一致为内部不变量故障；待生效部分仅在 epoch、状态、未来起点及空待生效槽条件满足时接受。
 
+准入前拒绝为 `RESULT_REJECTED`；已发布但未激活即失效为 `RESULT_CANCELED=6`，reason 区分 LATE、CLOCK_JUMP、STOP_REQUESTED、TRACK_END、EPOCH、FAULT 等。只更新匹配同一会话、epoch、sequence 和内部发布代次的回执。已激活命令停车后不回退到 STAGED。状态只保留最近命令，旧候选取消不得覆盖较新拒绝或 STOP_ACCEPTED；此时通过 staged_sequence 清零、epoch 和 stop_reason 判断取消。
+
 ## 时间与停车
 
 命令删除 `valid_until`。P0 无独立授权到期时间，不将 ROS 起点换算成可续期的单调期限。时钟检测只保留：同步标志、`replace_from - ros_now >= minimum_lead_s` 和相对激活基线 `ros_now - steady_now` 的累计漂移；超过 jump tolerance 后失效并保持到重新激活。默认同步标志为 false；不要求 `trajectory_clock_error_bound_s`。
@@ -79,7 +81,7 @@ TRACK 监测当前段舵角、舵角三阶导数、轮速/轮加速度、底盘�
 
 ## 状态、详情和固定配置
 
-状态 50 Hz，使用一致快照，snapshot_time 为真实 ROS 时间，state_sequence 在会话内递增。最大年龄 200 ms，消费者拒绝旧会话、倒退序号和陈旧状态。command_ready 不绕过使能/故障/同步检查。
+轨迹状态、底盘关节反馈与底盘里程计共用 100 Hz 发布节拍，使用同一控制周期的 ROS 时间戳；配置仍按激活发布。状态使用一致快照，snapshot_time 为真实 ROS 时间，state_sequence 在会话内递增。最大年龄 200 ms，消费者拒绝旧会话、倒退序号和陈旧状态。command_ready 不绕过使能/故障/同步检查。
 
 配置在每次激活时发布且保持；导航只使用 activation_session、非零 configuration_id、limits_version 均与状态匹配的快照。模型、普通/制动限值、观测和停稳阈值来自实际有效配置，不能从旧 91 字段状态猜缺项。
 

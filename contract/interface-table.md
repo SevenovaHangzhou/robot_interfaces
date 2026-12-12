@@ -79,7 +79,7 @@ ID 前缀含义：`G` = Gateway/本地入口，`P` = Perception 提供，`N` = N
 | --- | --- | --- | --- | --- |
 | R-OUT-01 | `/tf` | Topic / `tf2_msgs/msg/TFMessage` | RT-Control → Perception、Motion、Navigation、Autonomy | 本体动态坐标边唯一；`map→odom` 与 `odom→base_footprint` 不由本域发布 |
 | R-OUT-01S | `/tf_static` | Topic / `tf2_msgs/msg/TFMessage` | RT-Control → Perception、Motion、Navigation、Autonomy | 本体固定坐标边唯一；`Q_LATCHED`；与 `/tf` 分开登记 |
-| R-OUT-02 | `/rt/base/odom` | Topic / `nav_msgs/msg/Odometry` | RT-Control → Perception、Navigation | `frame_id=odom`、`child_frame_id=base_footprint`；`Q_FAST_STATE`；50 Hz；**不作为到站或停稳最终证据** |
+| R-OUT-02 | `/rt/base/odom` | Topic / `nav_msgs/msg/Odometry` | RT-Control → Perception、Navigation | `frame_id=odom`、`child_frame_id=base_footprint`；`Q_FAST_STATE`；100 Hz；**不作为到站或停稳最终证据** |
 | R-OUT-03 | `/joint_states` | Topic / `sensor_msgs/msg/JointState` | RT-Control → Motion、Perception、Autonomy | 双臂、PP、升降、头部及底盘相关关节使用统一入口；不填伪造零值、不刷新旧样本时间、不把多模块拼成虚假同步快照 |
 | R-OUT-04L | `/rt/battery/left/state` | Topic / `sensor_msgs/msg/BatteryState` | RT-Control → Autonomy | 左电池（BMS 地址 1）；BMS 周期 5 s（0.2 Hz）；只读，不作为业务控制入口 |
 | R-OUT-04R | `/rt/battery/right/state` | Topic / `sensor_msgs/msg/BatteryState` | RT-Control → Autonomy | 右电池（BMS 地址 2）；BMS 周期 5 s（0.2 Hz）；只读，不作为业务控制入口 |
