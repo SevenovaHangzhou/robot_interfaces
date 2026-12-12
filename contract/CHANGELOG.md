@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 新增：掉箱精识别一次处理全部候选区域
+
+- **接口**：P-IF-06 `RecoveryObservation.matched_candidate_ids` 为 `string[]`。
+- **原因**：同一实测箱可匹配多个粗候选区域，分批识别可能重复计箱。
+- **提出人**：@kkozia188（Autonomy）
+- **影响域**：视觉与 Autonomy 同窗重编和部署。每个实测箱仅一条观测，区域覆盖状态独立返回。
+
 ### 破坏性：Rolling 改为含升降的 15 轴，RT-Control 执行中本地刹停
 
 - **接口**：M-09 `/rt/arms/rolling/target_batch`（`robot_motion_interfaces/msg/RollingJointPoint` 的 `positions`、`velocities` 由 `float64[14]` 改为 `float64[15]`，轴序 `axis_sets.v3_dual_arm_updown`：right_joint1..7、left_joint1..7、updown）；R-OUT-07 `/rt/arms/rolling/state`（`RollingJointControlState` 新增 `STOP_POSITION_GUARD=7`；`NOT_STOPPABLE` 保留常量值，RT-Control 不再产生）。M-09 准入不再按“任一点起能否停住”拒绝。

@@ -20,3 +20,5 @@ bool face_center_pose_valid
 geometry_msgs/Vector3 face_frame_box_dimensions_m
 # 面位姿有效且三个轴长均已唯一确定、有限且为正时置 true。等长 SKU 轴互换可得到同一尺寸向量。
 bool face_frame_box_dimensions_valid
+# 本观测覆盖且型号相容的全部候选 ID，按 Goal 顺序。每个实测箱子仅返回一次。
+string[] matched_candidate_ids
