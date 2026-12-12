@@ -51,6 +51,13 @@
 - **提出人**：@kkozia188（RT-Control，负责人兼接口负责人在执行会话批准 P0 方案）。
 - **影响域**：Navigation、RT-Control 及轨迹测试/Gazebo 消费者须统一接口 SHA 和协调库源码锁，重编消息和 typesupport 后同窗升级。嵌套字段和命令布局改变，不同步会导致 ROS 类型不匹配、话题不通，不能只更新一端。部署前停稳、失能/停用；失败时两端共同恢复 C0 基线 `250a91b` 与对应旧实现/配置。V2 的旧期限、inflight 和误差上界字段在 P0 保留为零，不恢复其旧机制。当前未发布、未部署，详见 `contract/swerve-trajectory.md`。
 
+### 新增：掉箱精识别一次处理全部候选区域
+
+- **接口**：P-IF-06 `RecoveryObservation.matched_candidate_ids` 为 `string[]`。
+- **原因**：同一实测箱可匹配多个粗候选区域，分批识别可能重复计箱。
+- **提出人**：@kkozia188（Autonomy）
+- **影响域**：视觉与 Autonomy 同窗重编和部署。每个实测箱仅一条观测，区域覆盖状态独立返回。
+
 ### 破坏性：Rolling 改为含升降的 15 轴，RT-Control 执行中本地刹停
 
 - **接口**：M-09 `/rt/arms/rolling/target_batch`（`robot_motion_interfaces/msg/RollingJointPoint` 的 `positions`、`velocities` 由 `float64[14]` 改为 `float64[15]`，轴序 `axis_sets.v3_dual_arm_updown`：right_joint1..7、left_joint1..7、updown）；R-OUT-07 `/rt/arms/rolling/state`（`RollingJointControlState` 新增 `STOP_POSITION_GUARD=7`；`NOT_STOPPABLE` 保留常量值，RT-Control 不再产生）。M-09 准入不再按“任一点起能否停住”拒绝。
