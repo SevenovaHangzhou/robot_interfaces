@@ -44,6 +44,13 @@
 - **提出人**：@kkozia188（Autonomy）
 - **影响域**：视觉与 Autonomy 同窗重编和部署。每个实测箱仅一条观测，区域覆盖状态独立返回。
 
+### 破坏性：Rolling 改为含升降的 15 轴，RT-Control 执行中本地刹停
+
+- **接口**：M-09 `/rt/arms/rolling/target_batch`（`robot_motion_interfaces/msg/RollingJointPoint` 的 `positions`、`velocities` 由 `float64[14]` 改为 `float64[15]`，轴序 `axis_sets.v3_dual_arm_updown`：right_joint1..7、left_joint1..7、updown）；R-OUT-07 `/rt/arms/rolling/state`（`RollingJointControlState` 新增 `STOP_POSITION_GUARD=7`；`NOT_STOPPABLE` 保留常量值，RT-Control 不再产生）。M-09 准入不再按“任一点起能否停住”拒绝。
+- **原因**：研华整机运控按双臂加升降一起规划 Rolling，14 轴数组无法携带升降；按批次接收时推算停车可行性会把现场可执行的轨迹整批拒绝（NOT_STOPPABLE），改为 RT 每拍检查下一拍停点是否越出位置余量并就地刹停。研华 2026-12-10 起按本契约（现场候选 rolling-local-stop-pr4-20261210）运行，Home→相机位回放与现场 Rolling 测试通过（用户确认）。
+- **提出人**：@kkozia188（RT-Control）
+- **影响域**：Motion（生产者，必须改发 15 轴）、RT-Control（消费者）；台架 `robot_interfaces_rolling_client` 发送方同改。数组长度变化改变类型哈希：未同 SHA 升级时 ROS 2 两侧都能起、无报错，但 Rolling 话题完全不通，机械臂不执行 Rolling。须同一窗口把 Motion、RT-Control 锁到包含本改动的 SHA；回滚时双方一起退回上一 SHA。
+
 ### 新增：掉箱观测支持独立箱面位姿
 
 - **接口**：P-IF-06 `RecognizeDroppedBoxes.Result.observations[]` 的 `RecoveryObservation` 增加 `face_center_pose`、`face_center_pose_valid`、`face_frame_box_dimensions_m` 和 `face_frame_box_dimensions_valid`。面轴三边为米制整箱边长，沿法向的厚度用于侧躺箱回收。
