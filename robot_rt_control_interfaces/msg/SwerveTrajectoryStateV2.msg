@@ -1,16 +1,15 @@
 # R-OUT-33 /rt/base/trajectory/state. RT-Control -> Navigation.
-# Local implemented proposal, not released. See contract/swerve-trajectory.md.
+# Rolling installation and execution state. See contract/swerve-trajectory.md.
 uint8 TRACK=1
 uint8 STOPPING=2
 uint8 HOLDING=3
 uint8 FAULT=4
 uint8 RESULT_NONE=0
-uint8 RESULT_VALIDATING=1
 uint8 RESULT_STAGED=2
-uint8 RESULT_ACTIVATED=3
 uint8 RESULT_STOP_ACCEPTED=4
 uint8 RESULT_REJECTED=5
 uint8 RESULT_CANCELED=6
+uint8 RESULT_INSTALLED=7
 uint8 REASON_NONE=0
 uint8 REASON_SESSION=1
 uint8 REASON_EPOCH=2
@@ -37,6 +36,8 @@ uint8 REASON_LIMITS_VERSION=22
 uint8 REASON_ENVELOPE_MISMATCH=23
 uint8 REASON_LATE_LEAD=24
 uint8 REASON_LATE_HANDOFF=25
+uint8 REASON_CAPACITY=26
+uint8 REASON_HORIZON=27
 uint8 QUANTITY_NONE=0
 uint8 QUANTITY_STEERING_ANGLE=1
 uint8 QUANTITY_STEERING_RATE=2
@@ -66,20 +67,20 @@ bool configuration_valid
 uint64 configuration_id
 # Hash of effective geometry and Limits; REPLACE echoes this exact value.
 uint64 limits_version
-# Reserved in P0: always zero, no clock-error-bound configuration is required.
-float64 clock_error_bound_s
 uint8 phase
 # Zero means absent. Active epoch may precede current epoch during STOPPING.
 uint64 active_epoch
 uint64 active_sequence
-# Reserved in synchronous P0 admission: always zero.
-uint64 inflight_sequence
+# Latest successfully installed REPLACE sequence in this epoch. Activation does
+# not change this value. STOP/FAULT invalidate the timeline and reset it to zero.
+uint64 timeline_revision
+# Earliest installed future start, zero when none. This is not a send barrier.
 uint64 staged_sequence
 # High-water mark of consumed command sequences in the CURRENT epoch.
 uint64 last_consumed_sequence
 # Latest command decision, identified even when its session/epoch was rejected.
-# Published after synchronous admission; ACCEPTED uses RESULT_STAGED.
-# Activation is reported separately as RESULT_ACTIVATED.
+# STAGED is not installation. Recover missed INSTALL results from timeline_revision.
+# Activation is reported separately via active_sequence and active_replace_from.
 unique_identifier_msgs/UUID last_command_session
 uint64 last_command_epoch
 uint64 last_sequence
@@ -95,12 +96,9 @@ float64 reject_limit
 # Persistent current/most recent stop cause, independent of command rejection.
 uint8 stop_reason
 builtin_interfaces/Time active_replace_from
-# Reserved in P0: always zero; commands no longer carry valid_until.
-builtin_interfaces/Time active_valid_until
+# Earliest installed future handoff, zero when none.
 builtin_interfaces/Time staged_replace_from
-# Reserved in P0: always zero.
-builtin_interfaces/Time staged_valid_until
-# Common phase: nominal seconds, ds/dt, d^2s/dt^2 [1/s], d^3s/dt^3 [1/s^2].
+# Phase relative to active_replace_from: seconds, ds/dt, d^2s/dt^2 [1/s], d^3s/dt^3 [1/s^2].
 # TRACK is rate=1, acceleration=jerk=0. STOPPING shares ONE phase for all wheels.
 float64 phase_s
 float64 phase_rate
@@ -108,8 +106,6 @@ float64 phase_acceleration
 float64 phase_jerk
 # Remaining nominal TRACK geometry [s], zero without active TRACK.
 float64 track_remaining_s
-# Reserved in P0: always zero, no independent authorization deadline.
-float64 authorization_remaining_s
 # Recovery reference at snapshot time, NOT measured feedback or stop evidence.
 # Finite values when valid; consumers must ignore all arrays when false.
 bool reference_valid

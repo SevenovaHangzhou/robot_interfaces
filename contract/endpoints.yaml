@@ -175,8 +175,8 @@ swerve_trajectory:
   - 2
   - 3
   - 4
-  max_inflight: 0
-  max_staged: 1
+  max_inflight: 1
+  max_handoff_ns: 750000000
   admission: synchronous_callback
   bounds_provider: navigation
   bounds_recomputed_by_receiver: false
@@ -195,8 +195,8 @@ swerve_trajectory:
   sequence_consumed_before_validation: true
   stop_advances_epoch: true
   duplicates_extend_authorization: false
-  handoff_rechecks_epoch_and_base: true
-  pending_replacement_policy: reject_new
+  installation_rechecks_epoch_and_base: true
+  pending_replacement_policy: replace_suffix_by_installed_revision
   phase_time: integer_ros_nanoseconds
   stop_time: steady_clock
   clock_jump_cancels_pending: true
@@ -354,7 +354,7 @@ endpoints:
   - rt_control
   qos: Q_CONTROL
   note: 轨迹集成候选，未正式发布；显式 configure-time command_mode=trajectory，默认 velocity 不变；见 contract/swerve-trajectory.md
-  constraint: P0同步准入；REPLACE最多16段MOTION/STEER及每段完整38-double包络和停车储备；导航认证最终请求，RT按自身普通/制动限值复核包络，不重复区间计算；回填limits_version；session/epoch/严格递增sequence与base_active_sequence、replace_from绑定，无valid_until；已有待生效轨迹则BUSY，不覆盖；交接相位按ROS整数时间差计算，STOP按steady时间停车；HOLDING以参考舵角衔接，measured_stopped仅准入时检查；STOP设置原子请求并使旧epoch失效；保持VELOCITY_READY/CSP+CSV，与N-04互斥；见contract/swerve-trajectory.md
+  constraint: "P1 单写者，单笔未确认。base_revision 回填 RT 已安装版本。按 ROS 整数时刻 replace_from 保留前缀、替换后缀，交接距准入最多 750 ms。单次最多 16 段 MOTION/STEER，导航认证最终请求及每段 38-double 包络，回填 limits_version。电控复核限值、交接和合并后停车余量。STOP 优先，冻结当前映像按 steady 时间制动。与 N-04 互斥，保持 VELOCITY_READY/CSP+CSV。见 contract/swerve-trajectory.md"
 - id: N-05
   ros_name: /navigation/localization/status
   kind: topic
@@ -975,8 +975,8 @@ endpoints:
   - 100
   - 100
   max_age_ms: 200
-  note: P0轨迹状态/回执；激活前取消使用 RESULT_CANCELED 与 reason；trajectory 模式保留 joint_states，不发布旧91字段状态；见 contract/swerve-trajectory.md
-  constraint: 发布session/epoch、active/staged序号、消费高水位、回执、独立停车原因及limits_version；reject_segment为0..15或255不适用，reject_quantity标识物理量，reject_value/reject_limit给出SI值与限值；HOLDING衔接使用参考舵角，measured_stopped仅来自可信实测；RESULT_STAGED表示同步准入接受，是否激活另看RESULT_ACTIVATED及active_sequence；inflight_sequence、clock_error_bound_s、active/staged_valid_until、authorization_remaining_s在P0保留为零，不参与准入；configuration_id及limits_version匹配配置快照；Q_ROLLING_STATE可靠volatile/depth5，deadline100ms/lifespan200ms
+  note: "P1：timeline_revision 是安装确认；staged_sequence 是下一交接；保留 joint_states，不发布旧91字段状态。见 contract/swerve-trajectory.md"
+  constraint: "同 session/epoch 内按 timeline_revision 确认安装。STAGED 仅表示已发布。active_sequence 表示当前执行者。拒绝和自然交接不改变版本，停车和故障使未来失效并推进 epoch。保留 limits_version、消费高水位、独立停车原因及 SI 拒绝详情。HOLDING 衔接使用参考舵角，measured_stopped 仅来自可信实测。可靠 volatile/depth5，deadline100ms/lifespan200ms。见 contract/swerve-trajectory.md"
 - id: R-OUT-33C
   ros_name: /rt/base/trajectory/configuration
   kind: topic
