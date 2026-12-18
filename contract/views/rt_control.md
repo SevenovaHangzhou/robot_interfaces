@@ -53,7 +53,7 @@
 | R-OUT-31 | `/rt/base/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
 | R-OUT-31C | `/rt_control/chassis/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
 | R-OUT-32 | `/rt_control/chassis/joint_states` | Topic | `sensor_msgs/msg/JointState` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 200 ms；ROS 标准类型 |
-| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | Navigation | Q_ROLLING_STATE；100 Hz；最大年龄 200 ms；P0轨迹状态/回执；激活前取消使用 RESULT_CANCELED 与 reason；trajectory 模式保留 joint_states，不发布旧91字段状态；见 contract/swerve-trajectory.md |
+| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | Navigation | Q_ROLLING_STATE；100 Hz；最大年龄 200 ms；P1：timeline_revision 是安装确认；staged_sequence 是下一交接；保留 joint_states，不发布旧91字段状态。见 contract/swerve-trajectory.md |
 | R-OUT-33C | `/rt/base/trajectory/configuration` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | Navigation | Q_LATCHED |
 | R-OUT-20 | `/rt/sensors/state` | Topic | `robot_rt_control_interfaces/msg/SensorStatusArray` | Motion、Autonomy | Q_STATE |
 | R-OUT-21 | `/rt/infrared/state` | Topic | `robot_rt_control_interfaces/msg/DigitalInputStateArray` | Autonomy | Q_STATE |

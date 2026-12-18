@@ -1,8 +1,9 @@
 # N-08 /rt/base/trajectory/command. Navigation -> RT-Control.
-# Local implemented proposal, not released. See contract/swerve-trajectory.md.
+# Rolling suffix replacement. See contract/swerve-trajectory.md.
 uint8 REPLACE=1
 uint8 STOP=2
 uint8 MAX_SEGMENTS=16
+uint32 MAX_HANDOFF_NS=750000000
 uint8 operation
 # RT-issued nonzero UUID, fresh on every activation including process restarts.
 unique_identifier_msgs/UUID activation_session
@@ -11,9 +12,8 @@ uint64 epoch
 # Nonzero, strictly increasing within (activation_session, epoch), no wrap.
 # Consumed before validation; duplicates never extend authorization or restart work.
 uint64 sequence
-# REPLACE only: currently executing sequence, or 0 when holding without a path.
-# Must still match at handoff. Never refers to a staged/inflight command.
-uint64 base_active_sequence
+# REPLACE: latest RT-installed timeline revision, zero in a new epoch.
+uint64 base_revision
 # REPLACE only: shared ROS start; arrival/validation/retransmission cannot move it.
 builtin_interfaces/Time replace_from
 # Echo the RT-Control state/configuration value without recomputing it.
