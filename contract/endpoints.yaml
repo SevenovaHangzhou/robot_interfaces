@@ -107,9 +107,9 @@ swerve_trajectory:
   duplicates_extend_authorization: false
   installation_rechecks_epoch_and_base: true
   pending_replacement_policy: replace_suffix_by_installed_revision
-  phase_time: integer_ros_nanoseconds
+  phase_time: fixed_ros_steady_anchor_plan_nanoseconds
   stop_time: steady_clock
-  clock_jump_cancels_pending: true
+  clock_jump_rejects_new_replace: true
   receiver_may_modify_geometry: false
   receiver_may_retime: false
   track_uses_normal_limits: true
@@ -249,7 +249,7 @@ endpoints:
     consumers: [rt_control]
     qos: Q_CONTROL
     note: "轨迹集成候选，未正式发布；显式 configure-time command_mode=trajectory，默认 velocity 不变；见 contract/swerve-trajectory.md"
-    constraint: "P1 单写者，单笔未确认。base_revision 回填 RT 已安装版本。按 ROS 整数时刻 replace_from 保留前缀、替换后缀，交接距准入最多 750 ms。单次最多 16 段 MOTION/STEER，导航认证最终请求及每段 38-double 包络，回填 limits_version。电控复核限值、交接和合并后停车余量。STOP 优先，冻结当前映像按 steady 时间制动。与 N-04 互斥，保持 VELOCITY_READY/CSP+CSV。见 contract/swerve-trajectory.md"
+    constraint: "P1 单写者，单笔未确认。base_revision 回填 RT 已安装版本。replace_from 保留 ROS 计划坐标，首笔有效 REPLACE 固定一次 ROS/steady 锚点，后续时间轴替换沿用该锚点并由 steady_clock 推进。交接距准入最多 750 ms，发送方 ROS 提前量与锚点换算提前量都须合规，差异超过 clock_jump_tolerance_s 时拒绝新编辑并保持旧计划。单次最多 16 段 MOTION/STEER，导航认证最终请求及每段 38-double 包络，回填 limits_version。电控复核限值、交接和合并后停车余量。STOP 优先，冻结当前映像按 steady 时间制动。与 N-04 互斥，保持 VELOCITY_READY/CSP+CSV。见 contract/swerve-trajectory.md"
 
   - id: N-05
     ros_name: /navigation/localization/status
@@ -855,7 +855,7 @@ endpoints:
     rate_hz: [100, 100]
     max_age_ms: 200
     note: "P1：timeline_revision 是安装确认；staged_sequence 是下一交接；保留 joint_states，不发布旧91字段状态。见 contract/swerve-trajectory.md"
-    constraint: "同 session/epoch 内按 timeline_revision 确认安装。STAGED 仅表示已发布。active_sequence 表示当前执行者。拒绝和自然交接不改变版本，停车和故障使未来失效并推进 epoch。保留 limits_version、消费高水位、独立停车原因及 SI 拒绝详情。HOLDING 衔接使用参考舵角，measured_stopped 仅来自可信实测。可靠 volatile/depth5，deadline100ms/lifespan200ms。见 contract/swerve-trajectory.md"
+    constraint: "同 session/epoch 内按 timeline_revision 确认安装。STAGED 仅表示已发布。active_sequence 表示当前执行者，phase_s 由 RT 使用已安装时间轴固定的 ROS/steady 锚点和 steady_clock 推进，消费者不得使用 snapshot_time 反推相位。拒绝和自然交接不改变版本，停车和故障使未来失效并推进 epoch。保留 limits_version、消费高水位、独立停车原因及 SI 拒绝详情。HOLDING 衔接使用参考舵角，measured_stopped 仅来自可信实测。可靠 volatile/depth5，deadline100ms/lifespan200ms。见 contract/swerve-trajectory.md"
 
   - id: R-OUT-33C
     ros_name: /rt/base/trajectory/configuration

@@ -64,14 +64,19 @@ HOLDING 出发使用电控发布的**参考舵角**，不是实测舵角；新�
 
 ## 时间与停车
 
-命令删除 `valid_until`。P0 无独立授权到期时间，不将 ROS 起点换算成可续期的单调期限。时钟检测只保留：同步标志、`replace_from - ros_now >= minimum_lead_s` 和相对激活基线 `ros_now - steady_now` 的累计漂移；超过 jump tolerance 后失效并保持到重新激活。默认同步标志为 false；不要求 `trajectory_clock_error_bound_s`。
+首笔有效 REPLACE 在非实时准入侧配对读取一次 `(ros0, steady0)`，并将该锚点随候选映像提交。RT 安装成功后，整条已安装时间轴继续使用这个固定映射。每个控制周期只读取本机 `steady_clock`，按
+`plan_now = ros0 + (steady_now - steady0)` 推进 ROS 计划坐标。后续 REPLACE 沿用已安装锚点，候选被拒、覆盖、裁剪或自然交接都不能重建锚点。STOP 或故障推进 epoch，停车完成后下一条首批轨迹才重新建立锚点。
+
+`replace_from`、`active_replace_from`、`staged_replace_from` 仍是 ROS 计划坐标，`snapshot_time` 仍是本拍真实 ROS 反馈时间戳。`phase_s` 是 RT 根据固定锚点和 steady 样本得到的当前执行者相位，导航不得用 `snapshot_time` 反推执行相位。`clock_synchronized` 只表达激活配置已确认，不能被解释成每拍重新测量的 ROS/steady 偏移。
+
+新 REPLACE 同时检查发送方 ROS 提前量和固定锚点换算后的计划提前量，两者都须在 minimum_lead_s 至 750 ms 之间，差异不得超过 `clock_jump_tolerance_s`。不一致时拒绝当前编辑并返回 `REASON_CLOCK_JUMP`，保持已安装计划继续执行。该检查只发生在收到新 REPLACE 时，不会因 ROS 校时、前跳或回拨让已有 TRACK 自动停车。STOP 不经过这项时间检查，仍优先于同拍安装和交接。
 
 `max_update_period_s` 只判断控制周期是否有效，不兼作提前停车余量。P0 批准的 `trajectory_handoff_margin_s=0.002 s` 独立用于耗尽停车与交接余量，minimum_lead 当前 0.2 s，须经目标机测时才调整。
 
-TRACK 相位按 ROS 整数时间差计算；`phase + handoff_margin >= track_end_s` 开始协调停车。STOPPING 按 steady 时间计时。所有轮共用一个相位，STOP 不重新优化路径、不逐轮独立刹车。普通 TRACK 使用普通限值；停车使用独立制动限值和剩余段包络。
+TRACK 相位按固定锚点映射后的 ROS 整数纳秒坐标推进，`phase + handoff_margin >= track_end_s` 开始协调停车。STOPPING 按 steady 时间计时。所有轮共用一个相位，STOP 不重新优化路径、不逐轮独立刹车。普通 TRACK 使用普通限值，停车使用独立制动限值和剩余段包络。
 
-- STOP、轨迹耗尽、同步失效或时钟前跳、TRACK 采样超出包络或参考限值：开始协调停车；不可行则 FAULT/立即停止。
-- 反馈不健康、ROS 时间倒退、舵角跟踪偏差超限、停车储备不足：立即停止。
+- STOP、轨迹耗尽、TRACK 采样超出包络或参考限值：开始协调停车；不可行则 FAULT/立即停止。激活配置未确认时不接受普通 REPLACE。
+- 反馈不健康、steady 时间倒退、舵角跟踪偏差超限、停车储备不足：立即停止。ROS 时间回拨或校时不改变已有 TRACK 的执行相位。
 - 同拍 STOP 优先于安装和交接。开始停车或进入 FAULT 时推进 epoch、清零版本，取消所有后续普通交接。停车按冻结映像的等效弧长推进，可经过原已安装接缝，转舵停车不进入行驶段。旧 epoch 不能复活。
 - STOPPING 到达时长后 HOLDING，清活动轨迹，保持参考舵角与零轮速；FAULT 恢复不自动恢复旧轨迹。
 
