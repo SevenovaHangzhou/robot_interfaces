@@ -22,7 +22,7 @@ right_joint1..7, left_joint1..7, updown
 
 `M-09`、`R-IN-02`、`R-IN-22` 和 `R-OUT-07` 统一使用 `v3_dual_arm_updown`。`R-OUT-07` 保留 `STOP_POSITION_GUARD=7`。
 
-当前 Autonomy 现场安装仍有 `interfaces-f7eb9d9` 的 14 轴 Motion 包。它需要随本候选分支重新构建和验证，不能与 15 轴 Motion 或 RT-Control 继续混用。
+当前 Autonomy 源码没有导入 `RollingJointPoint`、`RollingJointTargetBatch`，也没有向 `/rt/arms/rolling/target_batch` 创建 publisher。Autonomy 只调用 `PickAndCarry`、`MoveToPosture`、`PlaceCarriedBoxes`、`TerminateTask` 和 `ResetTask` 等高层接口。Autonomy 运行环境仍需从 `interfaces-f7eb9d9` 重建到本候选 SHA，确保依赖包的类型支持一致。这个步骤不需要修改 Autonomy 业务代码。
 
 ## 验证
 
