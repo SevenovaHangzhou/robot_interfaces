@@ -21,6 +21,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/ArmTaskResult.msg"
   "msg/ManipulationState.msg"
   "action/PickAndCarry.action"
+  "action/PickAndPlace.action"
   "action/PlaceCarriedBoxes.action"
   "action/MoveToPosture.action"
   "srv/TerminateTask.srv"
