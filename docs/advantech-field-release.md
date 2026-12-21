@@ -35,5 +35,6 @@ right_joint1..7, left_joint1..7, updown
 - `python3 -m unittest discover -s tools/tests -p 'test_*.py'`，73 项通过
 - `git diff --check`
 - `source /opt/ros/humble/setup.bash && colcon build --event-handlers console_direct+`，8 个包构建通过
+- `colcon test --event-handlers console_direct+`，17 个测试通过，0 errors、0 failures、0 skipped
 
 本候选分支未进行现场部署、跨域 ROS smoke test 或整机实机验收。部署前需要先更新 Autonomy 的公共接口环境，再统一升级五域并验证回滚 SHA。
