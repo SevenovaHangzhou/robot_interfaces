@@ -10,6 +10,9 @@ find_package(robot_system_interfaces REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/ObservationMeta.msg"
+  "msg/WheelFeedbackChannel.msg"
+  "msg/WheelObservation.msg"
+  "msg/WheelObservationArray.msg"
   "msg/JointControlMode.msg"
   "msg/RollingJointControlState.msg"
   "msg/DigitalInputState.msg"
@@ -17,9 +20,6 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/MotionExecutionState.msg"
   "msg/SensorStatus.msg"
   "msg/SensorStatusArray.msg"
-  "msg/WheelFeedbackChannel.msg"
-  "msg/WheelObservation.msg"
-  "msg/WheelObservationArray.msg"
   "srv/RtEnable.srv"
   "srv/SetEnabled.srv"
   "srv/SetJointControlMode.srv"

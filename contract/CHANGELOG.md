@@ -35,122 +35,35 @@
 
 ---
 
+## [Unreleased] - 2026-12-13
+
+### 新增：左臂换电
+
+- **接口**：M-IF-12 `robot_motion_interfaces/action/BatteryExchange`
+- **变更**：新增 side 和分阶段反馈。
+- **兼容性**：新增端点，既有端点定义不变。
+- **原因**：现有具名姿态接口无法按手臂执行换电中的吸附、直线搬运和释放。
+- **提出人**：@231055558（Motion）
+- **影响域**：Motion、维护控制台。
+
+
+## [Unreleased] - 2026-12-06
+
+### 新增：伴侣模式抓取至放箱收回
+
+- **接口**：M-IF-11 PickAndPlace 和 R-OUT-29 WheelObservationArray（沿用电控逐轮观测定义）。
+- **原因**：运控在一次普通取箱任务内接管底盘，逐侧报告放置结果并确认控制权交还。
+- **提出人**：@231055558（Motion）
+- **影响域**：Motion、Autonomy、RT-Control。Autonomy 按模式路由普通抓取。
+
 ## [Unreleased]
 
-### 新增：掉箱精识别一次处理全部候选区域
+### 非破坏性：抓取和地面回收按吸盘坐标传箱体尺寸
 
-- **接口**：P-IF-06 `RecoveryObservation.matched_candidate_ids` 为 `string[]`。
-- **原因**：同一实测箱可匹配多个粗候选区域，分批识别可能重复计箱。
-- **提出人**：@kkozia188（Autonomy）
-- **影响域**：视觉与 Autonomy 同窗重编和部署。每个实测箱仅一条观测，区域覆盖状态独立返回。
-
-### 破坏性：Rolling 改为含升降的 15 轴，RT-Control 执行中本地刹停
-
-- **接口**：M-09 `/rt/arms/rolling/target_batch`（`robot_motion_interfaces/msg/RollingJointPoint` 的 `positions`、`velocities` 由 `float64[14]` 改为 `float64[15]`，轴序 `axis_sets.v3_dual_arm_updown`：right_joint1..7、left_joint1..7、updown）；R-OUT-07 `/rt/arms/rolling/state`（`RollingJointControlState` 新增 `STOP_POSITION_GUARD=7`；`NOT_STOPPABLE` 保留常量值，RT-Control 不再产生）。M-09 准入不再按“任一点起能否停住”拒绝。
-- **原因**：研华整机运控按双臂加升降一起规划 Rolling，14 轴数组无法携带升降；按批次接收时推算停车可行性会把现场可执行的轨迹整批拒绝（NOT_STOPPABLE），改为 RT 每拍检查下一拍停点是否越出位置余量并就地刹停。研华 2026-12-10 起按本契约（现场候选 rolling-local-stop-pr4-20261210）运行，Home→相机位回放与现场 Rolling 测试通过（用户确认）。
-- **提出人**：@kkozia188（RT-Control）
-- **影响域**：Motion（生产者，必须改发 15 轴）、RT-Control（消费者）；台架 `robot_interfaces_rolling_client` 发送方同改。数组长度变化改变类型哈希：未同 SHA 升级时 ROS 2 两侧都能起、无报错，但 Rolling 话题完全不通，机械臂不执行 Rolling。须同一窗口把 Motion、RT-Control 锁到包含本改动的 SHA；回滚时双方一起退回上一 SHA。
-
-### 新增：掉箱观测支持独立箱面位姿
-
-- **接口**：P-IF-06 `RecognizeDroppedBoxes.Result.observations[]` 的 `RecoveryObservation` 增加 `face_center_pose`、`face_center_pose_valid`、`face_frame_box_dimensions_m` 和 `face_frame_box_dimensions_valid`。面轴三边为米制整箱边长，沿法向的厚度用于侧躺箱回收。
-- **原因**：单面观测可确定吸盘接触位置和方向，但箱体中心可能未知。两项有效性独立表达。
-- **提出人**：@kkozia188（Autonomy）
-- **影响域**：视觉和 Autonomy 锁同一接口 SHA 同窗重编并重启。嵌套消息布局改变，须协同切换或回滚。
-
-### 破坏性：N-01 公共成功终态以 Nav2 成功为准
-
-- **接口**：N-01 `/navigation/navigate_to_pose`，`robot_navigation_interfaces/action/NavigateToPoseTask`。IDL 不变。
-- **原因**：现有导航适配器在 Nav2 返回 `SUCCEEDED` 后直接返回成功，没有独立的定位、误差和实际停稳复核，与原契约不符。项目负责人 2026-11-25 决定本阶段按适配器现状定义成功，导航和 Autonomy 都不补停稳复核。
-- **提出人**：@Carbine-P（Navigation，修改人 Codex）。
-- **影响域**：Navigation、Autonomy。成功仅证明 Nav2 报告成功，不额外承诺公共层已验证物理停稳；位姿及误差为观测数据。取消仍要求实际停止，无法确认则失败。
-  本地设计决策由本次用户请求给定。部署前由两域负责人确认消费口径、在同一窗口升级到包含本改动的统一接口 SHA，并运行成功与取消 smoke test。
-  未同步时，Autonomy 可能把新的 SUCCEEDED 误解为独立停稳证明。回滚时恢复接口 SHA `76082540f9642c1c7e7b86e16f9b7902ce93da64`，并部署满足旧成功判据的导航实现，不能只回滚契约文本。
-  当前仅本地修改，未执行评审、发布或部署。
-### 新增：伴侣模式一次完成抓取、协同转身、放箱和收回
-
-- **接口**：M-IF-11 /motion/pick_and_place，robot_motion_interfaces/action/PickAndPlace。Motion 也消费 R-OUT-29 的逐轮状态。
-- **原因**：Autonomy 需要一次请求即可等待分臂放置结果和底盘交还，并在单侧掉箱后核对成功放置的箱号。
-- **提出人**：@231055558（Motion）。
-- **影响域**：Motion、Autonomy，底盘交接涉及 Navigation、RT-Control。部署伴侣模式时各域使用同一接口版本。
-
-### 破坏性：双臂 FJT 改为含升降的 15 轴，准入限值改为现场加载的逐轴表
-
-- **接口**：R-IN-02 `/rt/arms/follow_joint_trajectory`、R-IN-22 `/rt/arms/joint_trajectory` 的轴集合与 `constraint`；
-  新增 `axis_sets.v3_dual_arm_updown`（right_joint1..7、left_joint1..7、updown）。wire 类型不变。
-  M-09 Rolling 仍是 `v3_dual_arm` 14 轴，R-IN-02L/R、R-IN-22L/R 不变。
-- **原因**：契约写的是双臂 14 轴、30°/s、60°/s²，与现场不符。研华工控机 2026-11-25 运行的 RT-Control
-  （`runtime/generated/advantech_full-real/controllers.yaml` 的 `arms_jtc`）加载 15 个关节（含 `updown`），
-  逐轴上限为 75/100.2/180 °/s 和 373/498.4/895.3 °/s²，updown 0.1666 m/s、0.4 m/s²；运控按含 `updown` 的
-  15 轴下发，加速度按该表的 95% 规划（joint1～3 为 354°/s²）。按契约的 60°/s² 判断，运控的轨迹不合格。
-  本次以现场 RT-Control 加载值与运控一致的取值为准。
-- **提出人**：@231055558（motion）、@kkozia188（autonomy）
-- **影响域**：Motion、RT-Control。只发 14 轴的发送方会被 `allow_partial_joints_goal=false` 拒绝，必须补上 `updown`
-  （不动时填当前位置）。按旧限值规划的轨迹仍然合格，无需重新规划。数值来自现场部署的生成配置，
-  RT-Control 修改 robot_description 或控制器参数时须同步更新本条。
-
-### 破坏性：撤回未部署的 PR24 布局，恢复已发布导航 v1 消费协议
-
-- **接口**：N-07、R-OUT-30、R-OUT-31、R-OUT-31C、R-OUT-32；标准消息类型不变。
-  execution_state 改正为原有 27+4×16=91：ROS时间索引1、序号2、模块Id、整体平移分支、
-  逐轮Holding及生效Gate/Release/FlipHysteresis。ready=1要求91项有限、status为1/2/3、
-  ROS年龄≤100ms、未来≤10ms；active用可靠Q_CONTROL匹配现有可靠订阅。
-  JointState舵速为真实硬件值或至少两帧新鲜实际角度观测，无效为NaN，不补假0。
-  当前hw_canopen无设备序号/时间戳时，允许1kHz观察4ms SYNC的严格接收年龄下降并重建
-  单调主机接收时间；重复不差分，连续性歧义/复位清历史，至少两帧后才有效，不能声称设备采样时间。
-  execution Angle为电机实测归一化控制轴角，Error为goal减安全限幅电机角的goal.error_rad；
-  JointState转向角/速另来自外编码器与接收观测，不混淆两条来源或以一条补另一条无效值。
-- **原因**：PR24同名v1/91却重排为31+4×15，现有导航解析失败；固定NaN舵速使停稳永远失败，
-  并遗漏预测恢复状态。用户明确确认没有运行中的其他消费者采用PR24，批准作为未部署无效
-  契约撤回，保持已有导航v3.0.4和仿真v.1.0不变，故保留v1/91身份。
-  纠正决策见 [robot_driver#339](https://github.com/SevenovaHangzhou/robot_driver/issues/339)，
-  原设计见 [#334](https://github.com/SevenovaHangzhou/robot_driver/issues/334)。
-- **提出人**：@kkozia（rt_control / navigation）
-- **影响域**：RT-Control、Navigation、Autonomy。接口纠正PR先发布，driver PR336锁定纠正SHA，
-  与已发布消费者做真实解析/停稳集成及逐步预测回放后再审议部署。禁止混合两种91项发布者，
-  否则同类型DDS可连接但字段错位导致拒绝或错误状态恢复。若发现旧错误布局消费者，停止发布
-  并另议独立协议身份。回滚撤销本适配，恢复批准的适配前组合，不回到PR24错误布局；不回退
-  main上无关用户变更或独立Navigation域。硬件/模型/标定/映射以本方为准，附件映射仅示例。
-  详见 [兼容与回滚](navigation-execution-v1.md#compatibility-and-release)。
-
-### 破坏性：运控终止与复位拆成两步，回 Home 空载准入归 Autonomy
-
-- **接口**：M-IF-06 `/motion/terminate_task`（`robot_motion_interfaces/srv/TerminateTask`）响应改为
-  `accepted`、`stopped`、`stop_confirmation_valid`、`final_state`、`context`、`error`，只停止并确认停稳，
-  不再清任务记录；新增 M-IF-07 `/motion/reset_task`（`srv/ResetTask`）清理已结束任务的上下文。
-  M-IF-04 `/motion/move_to_posture` 不再按压力拒绝，空载判断由调用方在发 Goal 前完成。
-- **原因**：现场运控（`interfaces_motiondev@29775c1`，研华工控机 `releases/90235ae8`）已按两步实现：
-  终止必须匹配活动任务的 `attempt_id`，停稳证据与“已受理”分开返回，清记录要等 RT 终态确认。
-  中央 `main` 的一步式 `terminated` 与现场字段布局不同，Autonomy 按 `main` 编译后调用不通。
-  回 Home 前的空载判断需要操作员确认和泵阀回读，这些只有 Autonomy 掌握。
-- **提出人**：@231055558（motion）、@kkozia188（autonomy）
-- **影响域**：Motion、Autonomy 同批升级。`TerminateTask` 字段布局改变，新旧混跑时调用失败或解析错位。
-  Autonomy 重置流程改为：有活动任务才终止，确认 `stopped && stop_confirmation_valid` 后调用复位；
-  空闲且无旧上下文时两步都跳过。运控任一 Action 失败或被取消后拒绝新 Goal，Autonomy 在动作未成功后自动调用复位。
-  回滚时两域一起回到 `7e409ab`。取代 #21。
-
-### 非破坏性：抓取请求携带后续组与箱墙快照，运控结果增加警告
-
-- **接口**：M-IF-02 `action/PickAndCarry` Goal 增加 `next[]`、`wall_map`，Result/Feedback 增加 `warnings[]`、
-  `next_plan_states`、`next_plan_errors`，Result 增加 `used_precomputed_plan`；M-IF-03 `action/PlaceCarriedBoxes`、
-  M-IF-04 `action/MoveToPosture` 的 Result/Feedback 与 M-IF-05 `msg/ManipulationState` 增加 `warnings[]`；
-  `robot_system_interfaces/msg/ErrorCode` 增加 `MOTION_WALL_MAP_OVERLAP=3141`、`MOTION_WALL_MAP_UNAVAILABLE=3142`。
-  `robot_motion_interfaces` 新增对 `robot_perception_interfaces` 的依赖（`WallMap`）。
-- **原因**：视觉箱墙快照只有 Autonomy 能取，原 Goal 只有快照引用，运控拿不到快照内容建碰撞场景；
-  运控利用上一组执行时间预规划下一组；压力未达标等不阻断执行的情况需要与任务级 `error` 分开上报。
-- **提出人**：@231055558（motion）
-- **影响域**：Motion、Autonomy，以及直接发送抓取 Goal 的视觉联调台。已有类型增加字段，
-  各方须锁同一 SHA 重新编译；混跑时 Action 无法匹配。`next[]` 中的组只预规划，执行必须另发 Goal。
-
-### 新增：历史末端位姿查询与两个调试到位接口
-
-- **接口**：M-IF-08 `/motion/get_end_effector_pose_at_time`（`srv/GetEndEffectorPoseAtTime`）、
-  M-IF-09 `/motion/move_joints`（`action/MoveJoints`）、M-IF-10 `/motion/move_tcp`（`action/MoveDualTcp`）；
-  R-OUT-09 `/rt/readiness` 的消费方增加 motion。
-- **原因**：三个接口现场运控已提供并被视觉联调台使用，中央仓库没有登记；运控实际订阅 `/rt/readiness`
-  作为执行前准入，注册表只写了 Autonomy。
-- **提出人**：@231055558（motion）
-- **影响域**：无（新增独立类型；R-OUT-09 类型与 QoS 不变）。M-IF-09/10 不做碰撞检测，仅供调试和人工操作。
+- **接口**：M-IF-02，PickAndCarry 沿用现场消息格式。Motion 本地普通抓取参数 dimensions_in_tool_frame 为 true 时， box_dimensions_m 是对应 tool0 的 X（窄边）、Y（宽边）、+Z（朝箱内）的完整边长，单位米。false 保留旧字段语义。单箱地面回收总是使用吸盘坐标尺寸。箱心沿 TCP 的 +Z 偏移半个 Z 边长，箱体几何的三个轴沿 TCP 各轴。可选箱墙用于避障。
+- **原因**：侧躺箱及不同吸附面的箱子用固定宽深高无法描述吸盘与箱体的关系。WallMap 的字段和坐标语义沿用原契约。
+- **提出人**：@231055558（Motion）
+- **影响域**：Motion 保留现有接口字段及序列化格式，Autonomy 可继续发送原格式。普通抓取的发送方切换尺寸顺序后在 Motion 启用参数。
 
 ### 破坏性：导航公共类型从运控包迁入独立导航包
 
@@ -158,27 +71,8 @@
 - **原因**：导航和运控分别交付服务端。联调各方开始固定依赖之前，按实际提供方确定导航公共类型的唯一位置。
 - **提出人**：@kkozia188（autonomy）
 - **影响域**：导航服务端、Autonomy、视觉、外部地标工具和仪表盘需同步切换依赖与导入。ROS 名称和业务字段保持原约定，类型全名改变，混跑时同名端点无法匹配。各方在同一窗口重新编译并切换，回滚时一起恢复到 `c7d53ac`。详见[导航包迁移](../docs/navigation-package-migration.md)。
+- **分叉说明**：本分叉于 2026-12-11 合入公共库 `772e05f`（#25）。现场导航 nav_v3.0.7 已按新类型发布 N-05，Motion 按旧类型订阅时收不到定位（`ros2 topic info -v` 实测），Motion 随本次同步切到新包。
 
-### 新增：导航末端旋转租约与固定 91 字段执行反馈
-
-- **接口**：N-07 `/rt/base/terminal_rotation_request`、R-OUT-30
-  `/rt/base/terminal_rotation_active` 使用 `std_msgs/msg/Bool`；R-OUT-31
-  `/rt/base/execution_state` 及用户指定的同快照兼容出口 R-OUT-31C
-  `/rt_control/chassis/execution_state` 使用 `std_msgs/msg/Float64MultiArray`；
-  R-OUT-32 `/rt_control/chassis/joint_states` 使用 `sensor_msgs/msg/JointState`。
-  原PR24曾定义31+4×15=91；该未部署解释现已撤回，由上方纠正条目替代。
-  当前权威为 `navigation-execution-v1.md` 的27+4×16布局；执行数组轮速 m/s，
-  JointState 轮速 rad/s。请求/active 50 Hz；执行反馈/JointState 100 Hz。
-- **原因**：导航需要受控的末端旋转意图与可判读的执行状态，而不能用指令回显冒充实测；
-  设计归档于 [robot_driver#334](https://github.com/SevenovaHangzhou/robot_driver/issues/334)。
-  当时未取得导航参考源码，采用的自有布局已由上方纠正决策撤回。请求使用 RT 本地单调
-  时钟 <=300 ms 租约，失能/故障/生命周期退出/模式离开后清除且必须收到新请求。
-- **提出人**：@kkozia（rt_control / motion）
-- **影响域**：RT-Control、Navigation、Autonomy，统一接口 SHA 原子升级；标准外部
-  类型不新增 IDL 或依赖包装。兼容出口来自同一快照，禁止重复融合。现有 cmd_vel、odom、
-  wheel_observations、模型、映射与标定不变。接口评审发布后生产者与消费者同窗升级，联调
-  验证后另行授权部署；回滚所有受影响域至各自上一组协同 SHA 并停止使用新出口。
-  GitHub-only 追踪由用户明确授权至 Linear 恢复；本地实现不授权提交、推送或部署。
 
 ### 破坏性：纠正 Rolling 的三代机双七轴语义与轴身份
 
@@ -198,19 +92,33 @@
 
 <!-- 新条目追加到本节。发布时改为 ## [x.y.z] - YYYY-MM-DD 并新建空的 Unreleased -->
 
-### 新增：传感器流 QoS 剖面 Q_SENSOR，相机话题改用它并写明内参分辨率
+### 非破坏性：PickAndCarry 随 Goal 携带箱墙快照，Motion 不再向视觉读取
 
-- **接口**：`robot_interfaces_qos` 新增 `sensor()`（C++ / Python）与命名剖面 `Q_SENSOR`（best-effort、volatile、keep last 1）；P-IF-09、P-IF-10、P-IF-11（`sensor_msgs/msg/CompressedImage`）与 P-IF-12、P-IF-13（`sensor_msgs/msg/CameraInfo`）的 qos 由 `Q_DEFAULT` 改为 `Q_SENSOR`，约束按视觉 2026-11-20《Autonomy 视觉图像订阅接口说明》更新。IDL 不变。
-- **原因**：这五个话题登记的 `Q_DEFAULT` 是 Service/Action 的默认可靠传输，而视觉实际以 best-effort 发布；按登记值配置 reliable 订阅会与发布端不匹配、收不到图且不报错。原约束写“内参与图像同一分辨率”，视觉实际是压缩图缩小而内参保留原始尺寸；用户确认按视觉实现，由使用方缩放。标注图有约 2.5 s 关联延迟、未核实时显示 pending，需写明不能当抓取依据。
-- **提出人**：@kkozia188（autonomy）
-- **影响域**：perception（与现有实现一致）、autonomy 与外部订阅方（订阅改用 `Q_SENSOR`；用内参投影时按尺寸比例缩放）。
+- **接口**：M-IF-02 `/motion/pick_and_carry`（`robot_motion_interfaces/action/PickAndCarry`）Goal 新增 `robot_perception_interfaces/WallMap wall_map`；`robot_motion_interfaces` 新增对 `robot_perception_interfaces` 的依赖（motion → perception，属允许方向）。P-IF-03/P-IF-04 的消费方不变（不加 motion）。
+- **原因**：箱墙快照由 Autonomy 统一管理：Autonomy 调用视觉 P-IF-08 UpdateWallMap 触发观测并取得结果，再按版本下发给各域。视觉的取图接口是由 Autonomy 驱动的计算/提交流程，Motion 作为第二个读取方既要视觉承诺保留历史版本，又会在视觉离线时让每次抓取多等发现超时（约 2 s），版本选择也可能与 Autonomy 不一致。改为 Autonomy 随 Goal 原样附上它换算 TCP 时用的那一版快照：版本天然一致，Motion 不依赖视觉在线，预发送的后续组共用同一份。
+- **提出人**：@231055558（motion）
+- **影响域**：motion（改为从 Goal 取快照，已实现）、autonomy（uses_wall_map=true 时填写 wall_map）。新增字段改变 PickAndCarry 类型哈希，两侧须用同一 SHA 重新编译，否则 Goal 无法送达且两侧都不报错。视觉无需改动。
 
-### 非破坏性：写明 PickPair.navigation_map_version 是视觉的物理地图身份
+### 非破坏性：PickAndCarry 预发送后续组与预规划状态
 
-- **接口**：M-IF-02 `/motion/pick_and_carry`，成员类型 `robot_motion_interfaces/msg/PickPair` 的 `navigation_map_version`：只改注释与约束，字段不变。
-- **原因**：该字段名与导航语义地图的 `map_version` 相近，Autonomy 原先填导航地图版本（如 `real_nav_20261028`），而运控按视觉快照引用校验（`WallMapReference.navigation_map_version`，默认 `physical_map_v1`），两者不等会使每个抓取请求以版本不一致被拒。用户 2026-11-24 确认统一填视觉快照里的身份。
-- **提出人**：@kkozia188（autonomy）
-- **影响域**：autonomy（改填视觉快照身份）、motion（按快照引用校验，与其 11-24 对接说明一致）。
+- **接口**：M-IF-02 `/motion/pick_and_carry`（`robot_motion_interfaces/action/PickAndCarry`）：Goal 新增 `PickPair[] next`；Result 新增 `next_plan_states`、`next_plan_errors`、`used_precomputed_plan`；Feedback 新增 `next_plan_states`、`next_plan_errors`；新增常量 `NEXT_PLAN_NONE/RUNNING/READY/FAILED`。
+- **原因**：多组连续抓取时，每组都要等上一组执行完才开始规划，规划时间（双臂约 5–30 s）全部串在节拍里。执行第 N 组时预规划 N+1、N+2，真正下发时校验一致即可直接执行。运控 alfa-v3-curobo-legacy-architecture #10 已按此字段实现并合入，内嵌接口为临时快照，本条把它落到运控开发分叉。
+- **提出人**：@231055558（motion）
+- **影响域**：motion（已实现）、autonomy（预发送后续组并读取预规划状态）。新增字段改变 PickAndCarry 类型哈希，两侧须用同一 SHA 重新编译，否则 Goal 无法送达且两侧都不报错。
+
+### 非破坏性：运控新增视觉箱墙错误码 3141、3142
+
+- **接口**：`robot_system_interfaces/msg/ErrorCode` 新增 `MOTION_WALL_MAP_OVERLAP=3141`、`MOTION_WALL_MAP_UNAVAILABLE=3142`，用于 M-IF-02。
+- **原因**：PickAndCarry 使用视觉箱墙快照建碰撞场景后，出现两类原有错误码无法区分的情况：目标相关箱体识别重叠（0–40 mm 告警、>40 mm 不规划），以及快照读取失败、版本不保留、坐标身份不一致或目标缺深度。原先只能报通用规划失败，上层无法判断应换快照还是换目标。
+- **提出人**：@231055558（motion）
+- **影响域**：motion（已实现）、autonomy（按新错误码处理）。ErrorCode 常量变化改变类型哈希，依赖 robot_system_interfaces 的各域须同批升级。
+
+### 新增：运控 15 轴关节到位与双末端 TCP 到位调试接口
+
+- **接口**：新增 M-IF-09 `/motion/move_joints`（`robot_motion_interfaces/action/MoveJoints`）与 M-IF-10 `/motion/move_tcp`（`robot_motion_interfaces/action/MoveDualTcp`）；M-IF-06 `/motion/terminate_task` 约束中可终止的 in-flight Action 增加这两个。
+- **原因**：联调和现场调试需要把机器人移到指定 15 轴构型或指定左右 TCP 位姿，现有 M-IF-04 只能到 Motion 内部登记的具名构型，M-IF-02 只能走完整抓取流程，无法单独验证某个关节构型、TCP 标定或逆解。两个接口明确不做碰撞检测、按空载规划、臂关节限速 15 deg/s，仅用于调试与人工操作。
+- **提出人**：@231055558（motion）
+- **影响域**：motion（实现两个 Action Server）；autonomy 与外部调试工具（按需调用，不调用则无需改动）。纯新增类型，不改变已有类型哈希。
 
 ### 新增：抓后更新由 Autonomy 决定采样结束，视觉给出采样结束信号
 
@@ -233,12 +141,26 @@
 - **提出人**：@kkozia188（autonomy）
 - **影响域**：perception（与现有实现一致，无需改动）、autonomy（按新约束填写目录）。
 
-### 新增：运控独立终止任务接口，统一运控 Action 的取消语义
+### 破坏性：运控终止/复位、取消停稳与分臂警告契约对齐
 
-- **接口**：新增 M-IF-06 `/motion/terminate_task`（`robot_motion_interfaces/srv/TerminateTask`）。修改 M-IF-02 `/motion/pick_and_carry`、M-IF-03 `/motion/place_carried_boxes`、M-IF-04 `/motion/move_to_posture` 的约束：取消时手臂原地停下并确认停稳，以 CANCELED 返回，不松阀、不回 Home；M-IF-04 不再负责清除旧任务记录。IDL 字段除新增文件外不变，三者均为本分支新增、尚未发布。
-- **原因**：联调重置需要先让运控彻底停下并忘掉上一次任务。原方案让 `move_to_posture` 成功后顺带清掉旧任务记录，但抓取中途失败、手臂停在半路时，回 Home 之前运控仍记着旧任务，可能拒绝回 Home，形成死锁；重置也需要一个不依赖“哪个 Action 正在跑”的统一停止入口。掉箱时 Autonomy 会取消在途的运控 Action，取消后的手臂行为必须确定，恢复流程才能接着放箱和回 Home。运控已同意新增 `/motion/terminate_task` 并沿用发布包已有的 `/motion/move_to_posture`。
-- **提出人**：@kkozia188（autonomy）
-- **影响域**：motion（实现 TerminateTask 服务；三个 Action 的取消按上述语义执行）、autonomy（重置流程第一步调用 TerminateTask；掉箱时取消在途 Action）。
+- **接口**：M-IF-02 `/motion/pick_and_carry`、M-IF-03 `/motion/place_carried_boxes`、M-IF-04 `/motion/move_to_posture`、M-IF-05 `/motion/state`、M-IF-06 `/motion/terminate_task`，以及 `robot_motion_interfaces` 的 `PickAndCarry`、`PlaceCarriedBoxes`、`MoveToPosture`、`ManipulationState`、`TerminateTask`。Action Result/Feedback/State 增加 `warnings[]`；`TerminateTask` 改为 `OperationContext` 请求和 `accepted/stopped/stop_confirmation_valid/final_state/context/error` 响应；`MoveToPosture` 不再按压力或旧任务记录拒绝；取消未确认停稳不得返回 CANCELED。
+- **原因**：原V0.4分支把终止和清任务记录合并，且MoveToPosture在压力仍吸着时拒绝，导致联调复位死锁；现场要求终止只停止、复位单独清理。取消请求只发 RT cancel 不能证明机械已停稳；传感器通信异常也不能继续自动跑。分臂压力/阀/停稳事实需要独立的 `warnings[]` 和每侧错误，不能让一侧异常覆盖另一侧。该变更是破坏性语义变更，未原子升级时 ROS 2 类型哈希不匹配会静默断通信，旧客户端也可能把未确认停止误读为安全取消。
+- **提出人**：@kkozia188（motion）
+- **影响域**：motion（生产全部上述接口）、autonomy（同 SHA 重编译并处理新 `warnings[]`、`accepted/stopped`、`PARTIAL/UNKNOWN`）、rt_control（服务终止后的 RT 终态与 FJT 取消语义需联调）。本条目不改变 R-IN-02 的 14/15 轴合同；15轴 FJT 由 RT-Control 单独评审和发布。
+
+### 新增：运控复位任务接口 M-IF-07
+
+- **接口**：新增 M-IF-07 `/motion/reset_task`（`robot_motion_interfaces/srv/ResetTask`），请求 `OperationContext`，响应 `accepted/context/error`。
+- **原因**：终止只负责停住并保留任务事实，不能同时清记录；联调需要一个只在没有执行中任务、没有受理中或终态未知 RT 目标时清理目标集合/持箱记录/任务锁的独立入口，且不移动、不松阀、不清 RT 故障。
+- **提出人**：@kkozia188（motion）
+- **影响域**：motion（实现服务）、autonomy（重置流程在 terminate 停稳后调用；现场负载由上层处置）。
+
+### 新增：历史TCP查询接口 M-IF-08
+
+- **接口**：新增 M-IF-08 `/motion/get_end_effector_pose_at_time`（`robot_motion_interfaces/srv/GetEndEffectorPoseAtTime`），按操作事件时间和臂列表查询历史 TCP，返回支撑样本时间和逐臂错误。
+- **原因**：联调需要把任务发生时实际执行的末端位姿和视觉/压力事件对齐；当前没有公共历史查询，不能用当前位姿替代历史值，也不能在无前后反馈样本时外推。
+- **提出人**：@kkozia188（motion）
+- **影响域**：motion（生产服务）、autonomy（按事件时间查询并处理 `pose_valid=false`）。不改变实时执行接口。
 
 ### 新增：掉箱检测请求带上掉箱前时刻
 
@@ -278,20 +200,6 @@
 - **原因**：Autonomy 在导航成功后立即用当前 TF 换算 base_link 下的 TCP 并下发抓取。现有适配器的成功路径沿用 Nav2 结果，车可能仍在减速，TCP 会带着底盘位移误差发给 Motion。
 - **提出人**：@kkozia188（autonomy）
 - **影响域**：motion（Navigation 在成功路径加入停稳确认和定位有效检查；同 XY 目标原地旋转）。autonomy 依赖该语义，不再自行等待里程计。
-
-### 新增：底盘逐轮观测 `/rt/base/wheel_observations`
-
-- **接口**：R-OUT-29 `/rt/base/wheel_observations`（`robot_rt_control_interfaces/msg/WheelObservationArray`）；成员类型 `WheelObservation`、`WheelFeedbackChannel`。不修改任何既有 IDL 或 endpoint。
-- **原因**：导航部门《逐轮观测融合：驱动输出接口口径 v0.1》（NAV-144 三源融合里程计）要求逐轮融合。现有 R-OUT-02 只有融合后的底盘速度与位姿，丢失各轮的转角来源、采样时间与连续性；R-OUT-03 不含外置编码器、没有逐通道时间与有效性，且舵轮控制器未激活（失能或轮子轨迹模式）时没有任何底盘观测。
-- **提出人**：@kkozia188（rt_control）
-- **影响域**：rt_control 新增发布（robot_driver 后续 PR）；autonomy 新增可选订阅，无需同批升级。时间来源沿用 `ObservationMeta.TIME_SOURCE_*`，不新建枚举；噪声与时间误差属标定制品，不逐帧发布。
-
-### 非破坏性：注明 RT-Control 操作网页是底盘速度与 Rolling 批次的台架替代发送方
-
-- **接口**：N-04 `/rt/base/cmd_vel`（`geometry_msgs/msg/Twist`）、M-09 `/rt/arms/rolling/target_batch`（`RollingJointTargetBatch`）的 `constraint`；不修改任何 IDL、QoS 或生产/消费域。
-- **原因**：ELECTRI-209 把 RT-Control 操作网页拆成独立仓库 `robot_operator_web`。网页在台架上发布底盘速度并经 Rolling 客户端发批次，而注册表只写了 Motion 一个发送方；拆分后这条事实需要写在唯一注册表里，避免被当成未授权的第二 writer。
-- **提出人**：@kkozia188（rt_control）
-- **影响域**：无。网页仍属 rt_control 域，与 Motion 互斥发送的规则不变，生产者和消费者无需升级。
 
 ### 新增：底盘 CSV/CSP 运行时切换与底盘轮子轨迹入口
 

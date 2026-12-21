@@ -15,7 +15,8 @@ geometry_msgs/PoseStamped tcp_target
 string tcp_frame
 # 视觉原始观测时间。只作记录，不作为拒绝条件。
 builtin_interfaces/Time source_observed_at
-# 箱体局部轴尺寸，米。
+# 完整边长（米）。掉箱回收或普通抓取启用 Motion 的 dimensions_in_tool_frame 参数时，按 tool0 的 X 窄边、Y 宽边、+Z 朝箱内。
+# TCP 在面中心，X、Y 沿箱边。普通抓取在兼容模式下沿用旧约定。
 geometry_msgs/Vector3 box_dimensions_m
 # mass_known=false 时 mass_kg 不解析，Motion 使用配置的默认质量。
 bool mass_known
