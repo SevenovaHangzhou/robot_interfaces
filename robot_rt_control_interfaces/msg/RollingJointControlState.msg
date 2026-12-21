@@ -20,7 +20,7 @@ uint8 LATE_REPLACE=4
 uint8 SPLICE_MISMATCH=5
 # A position, velocity or acceleration limit of the robot model is exceeded.
 uint8 LIMIT_EXCEEDED=6
-# From some point of the batch the arms could not stop within the limits.
+# Retained for compatibility; RT-Control no longer produces this result.
 uint8 NOT_STOPPABLE=7
 # Beyond the buffer capacity or the maximum horizon.
 uint8 HORIZON_EXCEEDED=8
@@ -40,6 +40,8 @@ uint8 STOP_FAULT=4
 uint8 STOP_INTERNAL=5
 # The final trajectory reached its last point; the arms hold there (RUNNING, then HOLDING).
 uint8 STOP_COMPLETED=6
+# The next commanded point's stop would leave the position margin; RT-Control brakes locally.
+uint8 STOP_POSITION_GUARD=7
 
 # Increments on every activation of the rolling controller.
 uint32 epoch

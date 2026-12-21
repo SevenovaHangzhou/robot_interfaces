@@ -69,8 +69,8 @@ class RollingSchemaTest(unittest.TestCase):
             fields(motion_schema("msg/RollingJointPoint.msg")),
             [
                 "builtin_interfaces/Duration time_from_start",
-                "float64[14] positions",
-                "float64[14] velocities",
+                "float64[15] positions",
+                "float64[15] velocities",
             ],
         )
 

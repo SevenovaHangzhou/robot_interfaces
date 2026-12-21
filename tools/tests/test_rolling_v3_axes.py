@@ -1,4 +1,4 @@
-"""V3 axis order is a semantic contract, even though the wire arrays stay length 14."""
+"""V3 axis order is a semantic contract for the field 15-axis Rolling wire schema."""
 
 import copy
 from pathlib import Path
@@ -9,7 +9,7 @@ import yaml
 from tools import contract_gate
 
 ROOT = Path(__file__).resolve().parents[2]
-NAMES = [f"{side}_joint{i}" for side in ("right", "left") for i in range(1, 8)]
+NAMES = [f"{side}_joint{i}" for side in ("right", "left") for i in range(1, 8)] + ["updown"]
 
 
 class V3RollingAxesTest(unittest.TestCase):
@@ -18,15 +18,15 @@ class V3RollingAxesTest(unittest.TestCase):
         cls.contract = yaml.safe_load((ROOT / "contract/endpoints.yaml").read_text())
 
     def test_registered_order_and_units(self):
-        axes = self.contract["axis_sets"]["v3_dual_arm"]
+        axes = self.contract["axis_sets"]["v3_dual_arm_updown"]
         self.assertEqual(axes["joint_names"], NAMES)
-        self.assertEqual(axes["count"], 14)
-        self.assertEqual((axes["position_unit"], axes["velocity_unit"]), ("rad", "rad/s"))
+        self.assertEqual(axes["count"], 15)
+        self.assertEqual((axes["position_unit"], axes["velocity_unit"]), ("rad；updown 为 m", "rad/s；updown 为 m/s"))
 
     def test_trajectory_endpoints_reference_the_same_axis_set(self):
         endpoints = {entry["id"]: entry for entry in self.contract["endpoints"]}
         for identifier in ("R-IN-02", "R-IN-22", "M-09"):
-            self.assertEqual(endpoints[identifier]["axis_set"], "v3_dual_arm")
+            self.assertEqual(endpoints[identifier]["axis_set"], "v3_dual_arm_updown")
 
     def test_gate_rejects_unknown_axis_reference(self):
         document = copy.deepcopy(self.contract)
@@ -37,7 +37,7 @@ class V3RollingAxesTest(unittest.TestCase):
 
     def test_gate_rejects_duplicate_axis_names(self):
         document = copy.deepcopy(self.contract)
-        document["axis_sets"]["v3_dual_arm"]["joint_names"][-1] = "right_joint1"
+        document["axis_sets"]["v3_dual_arm_updown"]["joint_names"][-1] = "right_joint1"
         self.assertTrue(any("duplicate names" in finding
                             for finding in contract_gate.validate(document)))
 
