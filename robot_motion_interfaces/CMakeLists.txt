@@ -24,11 +24,12 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "action/PickAndPlace.action"
   "action/PlaceCarriedBoxes.action"
   "action/MoveToPosture.action"
+  "action/BatteryExchange.action"
+  "action/MoveJoints.action"
+  "action/MoveDualTcp.action"
   "srv/TerminateTask.srv"
   "srv/ResetTask.srv"
   "srv/GetEndEffectorPoseAtTime.srv"
-  "action/MoveJoints.action"
-  "action/MoveDualTcp.action"
   DEPENDENCIES
     builtin_interfaces
     geometry_msgs
