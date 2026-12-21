@@ -4,6 +4,22 @@
 `robot_*_interfaces/**` 或 `contract/endpoints.yaml` 的 PR 都必须在本文
 追加条目，由 `tools/changelog_gate.py` 在 CI 强制校验。
 
+## [本地联调] - 2026-12-08
+
+### 破坏性：掉箱结果新增面坐标系下的整箱三边
+
+- **接口**：P-IF-06，RecoveryObservation 追加 face_frame_box_dimensions_m 和 face_frame_box_dimensions_valid。
+- **原因**：单面恢复需要按可见面轴排列三边，供主控换算到 tool0。
+- **提出人**：@Edols22（视觉与主控现场联调）。
+- **影响域**：Perception、Autonomy 需同步编译部署。新旧 Action Result 混用可能导致反序列化失败。
+
+### 非破坏性：掉箱识别可单独返回实测箱面位姿
+
+- **接口**：P-IF-06，robot_perception_interfaces/msg/RecoveryObservation
+- **原因**：掉箱只观察到一个面时，需要独立返回面中心、完整朝向和关联 SKU。
+- **提出人**：@Edols22（本地视觉联调，按工作区 Git 身份记录）。
+- **影响域**：Perception、Autonomy 同步升级接口包。
+
 ## 条目格式
 
 每次发布一个 `## [版本] - 日期` 小节，其下每条变更用四级要素记录：
@@ -36,6 +52,13 @@
 ---
 
 ## [Unreleased]
+
+### 非破坏性：掉箱识别接收一轮导航的全部候选区域
+
+- **接口**：P-IF-06，RecoveryObservation 追加 string[] matched_candidate_ids，Goal 允许一个或多个候选区域。
+- **原因**：箱子在雷达采集窗口内移动可产生多个候选区域，需在一次观察中保留全部匹配并按实测箱子返回位姿。
+- **提出人**：@Edols22（沿用 P-IF-06 本地视觉联调记录）。
+- **影响域**：Perception 和 Autonomy 需同步编译同一接口版本。主控完整转发候选，按观测选择有效目标，单 ID 字段只用于唯一关联。
 
 ### 破坏性：N-01 公共成功终态以 Nav2 成功为准
 

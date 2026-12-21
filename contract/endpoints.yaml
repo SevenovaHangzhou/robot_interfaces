@@ -982,7 +982,7 @@ endpoints:
     producer: perception
     consumers: [autonomy]
     qos: Q_DEFAULT
-    constraint: "每次 1 或 2 个区域，各数组同长同序；detection_goal_id 为导航检测的 Goal UUID，原样返回；按候选观测时刻的 TF 把 odom 下 XY 转到 map；必须配置真实的地面高度和搜索高度，缺失时明确失败，不假设 z=0；候选区域必须进入相机视野；输出 map 下箱体中心、朝向和尺寸；看不到时返回 NOT_OBSERVABLE，不报 NOT_FOUND；不修改正常箱子库；与 P-IF-08 共用相机和头部，冲突时后到的请求返回忙；navigation_map_version 填快照里的 map 坐标身份；与 P-IF-08 和首次搜索互斥，忙时拒绝、不排队，Autonomy 等在途更新结束且 readiness dropped_box_recognition 就绪后再发"
+    constraint: "每次至少 1 个区域，各数组同长同序；detection_goal_id 为导航检测的 Goal UUID，原样返回；按候选观测时刻的 TF 把 odom 下 XY 转到 map；必须配置真实的地面高度和搜索高度，缺失时明确失败，不假设 z=0；胸部模式一次采集覆盖全部候选。任一兼容候选内取得有效箱面或箱体位姿即识别成功，系统故障单独处理。按实测箱子返回 observations，matched_candidate_ids 按输入顺序列出该观测覆盖且型号相容的所有区域。唯一关联时填写 matched_candidate_id。一个箱子覆盖多个区域时各区可为 FOUND，同一区域匹配多个箱子时为 AMBIGUOUS；独立返回 map 下的箱体和实测箱面位姿及有效标志，可仅有箱面；箱面原点为面心，+Z 朝外，+X 沿已定向箱边，时间取曝光时刻；face_frame_box_dimensions_m 以米给出沿箱面 X/Y/Z 的整箱三边（Z 为法向厚度），面位姿有效且面轴三边唯一时 face_frame_box_dimensions_valid 为 true，否则三边为零；区域关联唯一且型号无冲突时可沿用 expected_sku_ids；看不到时返回 NOT_OBSERVABLE，不报 NOT_FOUND；不修改正常箱子库；与 P-IF-08 共用相机和头部，冲突时后到的请求返回忙；navigation_map_version 填快照里的 map 坐标身份；与 P-IF-08 和首次搜索互斥，忙时拒绝、不排队，Autonomy 等在途更新结束且 readiness dropped_box_recognition 就绪后再发"
 
   - id: P-IF-14
     ros_name: /perception/finish_wall_observation

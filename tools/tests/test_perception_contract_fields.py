@@ -13,6 +13,11 @@ class PerceptionContractFieldsTest(unittest.TestCase):
     def _read(self, relative: str) -> str:
         return (ROOT / relative).read_text(encoding="utf-8")
 
+    def test_p06_preserves_unique_and_multiple_candidate_ids(self) -> None:
+        message = self._read("robot_perception_interfaces/msg/RecoveryObservation.msg").splitlines()
+        for field in ("bool matched_candidate_known", "string matched_candidate_id", "string[] matched_candidate_ids"):
+            self.assertIn(field, message)
+
     def test_p01_carries_task_profile_and_returns_scene(self) -> None:
         action = self._read(
             "robot_perception_interfaces/action/BuildWallTaskPlan.action"
