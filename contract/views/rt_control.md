@@ -9,7 +9,7 @@
 本文只列 RT-Control 域**提供**与**消费**的跨域 endpoint，用于分域阅读。
 语义约束、成功判定、重试规则和错误码以权威契约为准，本文不重复。
 
-## 本域提供（51 条）
+## 本域提供（48 条）
 
 | ID | ROS 名称 | 形式 | 类型 | 消费方 | 约束 |
 | --- | --- | --- | --- | --- | --- |
@@ -19,9 +19,6 @@
 | R-IN-22 | `/rt/arms/joint_trajectory` | Topic | `trajectory_msgs/msg/JointTrajectory` | Motion | Q_CONTROL；ROS 标准类型；流式下发（遥操作、视觉伺服、在线重规划）；与 R-IN-02 同一控制器，新消息替换尚未执行的轨迹；断流后保持最后目标 |
 | R-IN-22L | `/rt/arms/left/joint_trajectory` | Topic | `trajectory_msgs/msg/JointTrajectory` | Motion | Q_CONTROL；ROS 标准类型 |
 | R-IN-22R | `/rt/arms/right/joint_trajectory` | Topic | `trajectory_msgs/msg/JointTrajectory` | Motion | Q_CONTROL；ROS 标准类型 |
-| R-IN-18 | `/rt/enable` | Service | `robot_rt_control_interfaces/srv/RtEnable` | 外部/本地入口 | — |
-| R-IN-19 | `/rt/disable` | Service | `robot_rt_control_interfaces/srv/RtEnable` | 外部/本地入口 | — |
-| R-IN-20 | `/rt/reset_fault` | Service | `robot_rt_control_interfaces/srv/RtEnable` | 外部/本地入口 | — |
 | R-IN-21 | `/rt/run_self_check` | Service | `std_srvs/srv/Trigger` | 外部/本地入口 | ROS 标准类型 |
 | R-IN-04 | `/rt/vacuum/pump/set_enabled` | Service | `robot_rt_control_interfaces/srv/SetEnabled` | Autonomy | — |
 | R-IN-05L | `/rt/vacuum/left_valve/set_enabled` | Service | `robot_rt_control_interfaces/srv/SetEnabled` | Motion、Autonomy | — |

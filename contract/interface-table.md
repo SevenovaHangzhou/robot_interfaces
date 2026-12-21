@@ -60,9 +60,6 @@ ID 前缀含义：`G` = Gateway/本地入口，`P` = Perception 提供，`N` = N
 | R-IN-22 | `/rt/arms/joint_trajectory` | Topic / `trajectory_msgs/msg/JointTrajectory` | RT-Control → Motion | 完整 15 轴（三代双臂 7+7 轴加 updown），轴名、单位、准入同 R-IN-02；用 header.stamp 标注首点时间基准；末点速度必须为 0；控制器从上一条指令接续新轨迹；与 R-IN-02 并发时以最后到达者为准（执行中的 action 目标被中止） |
 | R-IN-22L | `/rt/arms/left/joint_trajectory` | Topic / `trajectory_msgs/msg/JointTrajectory` | RT-Control → Motion | 仅单臂作用域提供；left_joint1..7；其余同 R-IN-22 |
 | R-IN-22R | `/rt/arms/right/joint_trajectory` | Topic / `trajectory_msgs/msg/JointTrajectory` | RT-Control → Motion | 仅单臂作用域提供；right_joint1..7；其余同 R-IN-22 |
-| R-IN-18 | `/rt/enable` | Service / `robot_rt_control_interfaces/srv/RtEnable` | 外部/本地入口 ⇄ RT-Control | 按使能策略分批使能全部受管驱动与握手设备并激活运动控制器；失败时返回失败批次、关节、状态字、阶段与 DREE 错误；不复位急停、安全继电器或 STO |
-| R-IN-19 | `/rt/disable` | Service / `robot_rt_control_interfaces/srv/RtEnable` | 外部/本地入口 ⇄ RT-Control | 停用运动控制器后有序失能全部受管设备；已失能时直接成功 |
-| R-IN-20 | `/rt/reset_fault` | Service / `robot_rt_control_interfaces/srv/RtEnable` | 外部/本地入口 ⇄ RT-Control | 对作用域内全部故障设备做一次组复位；任一从站不在 OP 或反馈过期时拒绝（device_offline）；需要重启时拒绝（restart_required）；不使能 |
 | R-IN-21 | `/rt/run_self_check` | Service / `std_srvs/srv/Trigger` | 外部/本地入口 ⇄ RT-Control | 用最新一组设备状态重跑启动自检规则；success=false 表示有阻断项；message 给出阻断/警告数量；不写总线、不改变使能状态 |
 | R-IN-04 | `/rt/vacuum/pump/set_enabled` | Service / `robot_rt_control_interfaces/srv/SetEnabled` | Autonomy ⇄ RT-Control | Autonomy 设置共用泵目标状态；普通停泵要求左右阀回读有效且为释放、左右压力有效且 >= -1 kPa、无活动阀操作；检查与执行期间阻止新吸附；enabled 为输出回读，输出未确认或未知时 accepted=false 并在 error 给出原因；reason 为 manual 的人工停泵不受上述停泵准入限制，由操作员保证箱子已有人扶住 |
 | R-IN-05L | `/rt/vacuum/left_valve/set_enabled` | Service / `robot_rt_control_interfaces/srv/SetEnabled` | Motion、Autonomy ⇄ RT-Control | enabled=true 吸附、false 释放；输出回读确认即返回 accepted=true，不等待建立真空；同侧忙拒绝；RT 不自动重试；输出未确认或未知时 accepted=false 并在 error 给出原因；正常抓放由 Motion 调用；Autonomy 只在重置流程和联调操作页的人工开关时调用，流程自动执行期间不调用 |

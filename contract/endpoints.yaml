@@ -574,33 +574,6 @@ endpoints:
   qos: Q_CONTROL
   external_type: true
   constraint: 仅单臂作用域提供；right_joint1..7；其余同 R-IN-22
-- id: R-IN-18
-  ros_name: /rt/enable
-  kind: service
-  type: robot_rt_control_interfaces/srv/RtEnable
-  producer: rt_control
-  consumers:
-  - external
-  qos: Q_DEFAULT
-  constraint: 按使能策略分批使能全部受管驱动与握手设备并激活运动控制器；失败时返回失败批次、关节、状态字、阶段与 DREE 错误；不复位急停、安全继电器或 STO
-- id: R-IN-19
-  ros_name: /rt/disable
-  kind: service
-  type: robot_rt_control_interfaces/srv/RtEnable
-  producer: rt_control
-  consumers:
-  - external
-  qos: Q_DEFAULT
-  constraint: 停用运动控制器后有序失能全部受管设备；已失能时直接成功
-- id: R-IN-20
-  ros_name: /rt/reset_fault
-  kind: service
-  type: robot_rt_control_interfaces/srv/RtEnable
-  producer: rt_control
-  consumers:
-  - external
-  qos: Q_DEFAULT
-  constraint: 对作用域内全部故障设备做一次组复位；任一从站不在 OP 或反馈过期时拒绝（device_offline）；需要重启时拒绝（restart_required）；不使能
 - id: R-IN-21
   ros_name: /rt/run_self_check
   kind: service

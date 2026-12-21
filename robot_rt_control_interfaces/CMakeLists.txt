@@ -24,7 +24,6 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/SwerveTrajectoryStateV2.msg"
   "msg/SwerveTrajectoryConfigurationSnapshot.msg"
   "msg/SwerveTrajectoryConfiguration.msg"
-  "srv/RtEnable.srv"
   "srv/SetEnabled.srv"
   "srv/SetJointControlMode.srv"
   "srv/SetLedRgbw.srv"

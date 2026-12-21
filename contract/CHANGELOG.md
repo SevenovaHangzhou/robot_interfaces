@@ -1,3 +1,12 @@
+## [Unreleased] - RT-Control operator service ownership
+
+### 破坏性：RT-Control 外部使能服务移入域内接口包
+
+- **接口**：`/rt/enable`、`/rt/disable`、`/rt/reset_fault` 的 `RtEnable` 类型从 `robot_rt_control_interfaces/srv/RtEnable` 移到 RT-Control 域内包 `rt_control_interfaces/srv/RtEnable`。
+- **原因**：三个服务只有 RT-Control 提供方和操作台外部消费者，未跨越业务域边界。
+- **提出人**：@kkozia188（RT-Control）。
+- **影响域**：robot_driver 的服务端、robot_operator_web 客户端和依赖这些服务的操作脚本必须同一发布窗口切换。旧类型与新类型全名不同，混用时服务无法匹配。
+
 # 接口变更日志
 
 本文是 `robot_interfaces` 全部公共接口变更的唯一记录。任何触及
