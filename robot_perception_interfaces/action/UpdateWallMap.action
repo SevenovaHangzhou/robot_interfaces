@@ -4,8 +4,8 @@ robot_system_interfaces/OperationContext context
 # 调用方最后已知的快照。版本比当前旧可以接受；版本超前则拒绝。
 WallMapReference expected_map
 string observation_profile_id
-# 可留空。Autonomy 已执行取走的箱子，只作为观测先验；
-# 不会据此删除箱子，Result 也不返回逐箱核对结论。
+# 常规 after_pick 在到达运输位后填写成功侧。external_capture_window 在抽离时填写本次已确认吸附的箱号。
+# 箱号只作为观测先验。视觉不会据此删除箱子，Result 也不返回逐箱核对结论。
 string[] successfully_carried_box_ids
 ---
 robot_system_interfaces/OperationContext context
@@ -25,7 +25,15 @@ uint8 phase
 # 已取得可用视图。只是进度，不是底盘运动许可。
 bool usable_view_obtained
 # true：采样已结束，不再接收新帧，头部已停稳、头部与相机已释放，之后只剩离线处理。
-# 这是底盘可以转向的信号。视觉凑够有效帧时自行结束，或收到 P-IF-14 后结束；之后不再变回 false。
+# 视觉凑够有效帧时自行结束，或收到 P-IF-14 后结束。之后不再变回 false。
+# capture_complete=true 必须同时带 sampling_closed=true。
 bool capture_complete
 # 本次已采到的有效帧数，供显示和诊断。
 uint32 valid_frames
+# 本 Goal 的收帧窗口已关闭。初值 false，所有采样源都不再向本轮加入新帧后立即发布 true，
+# 无需等头部停稳、资源释放、结束服务返回或离线计算。后续反馈保持 true，下一 Goal 重新开始。
+# 在途帧也不能再加入本轮。关闭前已接收的帧可继续处理，valid_frames 仍可更新。
+# 允许 sampling_closed=true 且 capture_complete=false，此时可维持 CAPTURING 阶段。
+# 仅 external_capture_window 抓后并行转向可用本 Goal、同一 context.operation_id 的此信号
+# 满足视觉收帧条件。仍需独立确认运控、持箱与转身包络。不得据此复用头部、相机或认定地图已提交。
+bool sampling_closed

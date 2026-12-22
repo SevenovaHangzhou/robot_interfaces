@@ -991,7 +991,7 @@ endpoints:
     producer: perception
     consumers: [autonomy]
     qos: Q_DEFAULT
-    constraint: "结束正在进行的 P-IF-08 的采样，用已采到的有效帧继续离线处理，结果仍由 P-IF-08 的 Result 返回；与取消不同，不放弃本次更新；采样真正停止（不再接收新帧、头部已停稳）后才返回，返回后 Feedback.capture_complete 同为 true；视觉已自行结束采样时也返回 accepted=true；operation_id 与正在进行的更新不匹配或没有更新在进行时拒绝；有效帧是否足够由视觉判断，不足时 P-IF-08 以 map_committed=false 结束"
+    constraint: "结束正在进行的 P-IF-08 的采样，用已采到的有效帧继续离线处理，结果仍由原 Action 返回。只接受匹配当前更新的 operation_id，无活动更新或编号不符时拒绝且不影响其他窗口。发出请求不代表已停止收帧。视觉关闭收帧后立即通过原 Action 反馈 sampling_closed=true，无需等待头部停稳。成功应答仍须等到 capture_complete=true 的条件成立（头部停稳、头部与相机已释放）。已自行完成采样且更新仍在进行时也返回 accepted=true。有效帧不足时 P-IF-08 以 map_committed=false 结束。"
 
   - id: P-IF-08
     ros_name: /perception/update_wall_map
@@ -1000,7 +1000,19 @@ endpoints:
     producer: perception
     consumers: [autonomy]
     qos: Q_DEFAULT
-    constraint: "Autonomy 在 PickAndCarry 整组终态且有成功侧到运输位后发一次；必须是受理之后取得的新观测；Result 直接带本次提交的完整快照，调用方不再读取箱墙；是否更新看 map_committed，提交后被取消或出故障仍返回已提交快照，提交前失败则旧库不变；不提供强制删箱，不返回逐箱移除核对，箱子是否移除由视觉证据决定；expected_map 版本比当前旧可接受，超前则拒绝；抓后更新填 successfully_carried_box_ids（只填停止确认有效的成功侧），切换为 after_pick 观察；采集结束前底盘不得转向，usable_view_obtained 不是底盘运动许可；抓后观察只用一个视角，看不全的部分留给下一次更新；Feedback 进入 CAPTURING 起由 Autonomy 计采样时长；视觉凑够有效帧即自行结束采样，到了 Autonomy 配置的上限（当前 2 s）仍未结束时由 Autonomy 调用 P-IF-14 结束；capture_complete=true 表示采样已结束、头部已停稳并释放，是底盘可以转向的信号，之后的离线处理（约 4～6 s）与转向、卸货并行；有效帧不足时 map_committed=false，Autonomy 继续用旧快照"
+    constraint: >-
+      每组仅发一次。常规 after_pick 在 PickAndCarry 整组终态后发起，successfully_carried_box_ids 只填停止确认有效且到达运输位的成功侧。
+      external_capture_window 可在确认吸附并开始抽离后提前发起，填本次已确认吸附的箱号，后续复用同一 Goal。
+      只使用受理后的新观测，抓后单视角，看不全的部分留待下次更新。箱号仅作先验，不强制删箱，不返回逐箱核对。
+      expected_map 允许旧版本，超前则拒绝。Result 直接带已提交的完整快照，调用方不再读取箱墙。
+      是否更新看 map_committed，提交后取消或故障仍返回已提交快照，提交前失败则旧库不变。有效帧不足时 map_committed=false，沿用旧快照。
+      从 CAPTURING 起计时，视觉可自行结束采样，Autonomy 也可按配置调用 P-IF-14 结束（常规抓后采样上限当前 2 s）。
+      sampling_closed 初始为 false。自行结束或收到匹配的 P-IF-14 后，所有采样源均已封存本轮输入、不会再纳入新帧时立即发布 sampling_closed=true，
+      包括在途帧也不得再加入。此时可维持 CAPTURING，capture_complete 可仍为 false。头部停稳、头部与相机释放后才发布 capture_complete=true，
+      此时 sampling_closed 必须也为 true。两个标志在同一 Goal 内各自保持为 true，下一 Goal 重新初始化。
+      收帧关闭前底盘不得转向。仅 external_capture_window 持箱并行转向可在当前有效 Goal 且 context.operation_id 匹配的 sampling_closed=true 后，
+      满足运控、持箱、TF 包络等独立条件时发起转向，无需等待 capture_complete 或 P-IF-14 成功应答。其他路径或未收到提前反馈时，沿用 capture_complete=true 或匹配的 P-IF-14 成功应答。
+      请求已发、超时、usable_view_obtained、phase 和 valid_frames 均不能代替确认。忽略过期、已取消或失败操作的反馈。仍须处理后续服务或 Action 失败，提前反馈不代表资源释放或地图提交。
 
 
   # ---- 联调操作页：重置与显示 ----
