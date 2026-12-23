@@ -1,6 +1,6 @@
 # Advantech field interface release candidate
 
-状态为现场整合候选，当前分支为 `advantech-field`。本文件记录来源和兼容边界，不代表已经部署或通过整机实机验收。
+[接口 #36](https://github.com/SevenovaHangzhou/robot_interfaces/pull/36) 是现场整合候选。本文件记录来源和兼容边界，不代表已经部署或通过整机实机验收。
 
 ## 现场来源
 
@@ -24,9 +24,16 @@ right_joint1..7, left_joint1..7, updown
 
 当前 Autonomy 源码没有导入 `RollingJointPoint`、`RollingJointTargetBatch`，也没有向 `/rt/arms/rolling/target_batch` 创建 publisher。Autonomy 只调用 `PickAndCarry`、`MoveToPosture`、`PlaceCarriedBoxes`、`TerminateTask` 和 `ResetTask` 等高层接口。Autonomy 运行环境仍需从 `interfaces-f7eb9d9` 重建到本候选 SHA，确保依赖包的类型支持一致。这个步骤不需要修改 Autonomy 业务代码。
 
-## 验证
+## 主线对齐与切换顺序
 
-已执行并通过以下检查。
+- 保留主线 #38 的 M-IF-05 动作阶段与剩余时间估计，包括嵌套 `ManipulationState` 的换电结果与反馈。进度不是停稳或运动许可。
+- 保留主线 #37 的 P-IF-08、P-IF-14：`sampling_closed` 只表示停止接收新帧，不等于头部已停稳或资源已释放，成功应答仍按 `capture_complete` 约束。两个接口均由视觉提供，调度消费。
+- R-IN-18/19/20 从公共契约移除，服务名不变；[驱动 #451](https://github.com/SevenovaHangzhou/robot_driver/pull/451) 提供 `rt_control_interfaces/srv/RtEnable`，与[操作台 #40](https://github.com/SevenovaHangzhou/robot_operator_web/pull/40) 和外部脚本同窗切换。旧客户端不兼容。
+- 各域确认后先锁定公共接口合并 SHA，再更新驱动和操作台配套锁，五域重建并做隔离联调。上线前记录各域实际运行的版本、配置和覆盖层；任一环节失败，按同一份部署清单整体回退，不单独回退接口或某一端。现场来源各不相同，不能用单个旧 SHA 替代整套回退清单。
+
+## 初始整合验证（主线对齐前）
+
+当时执行并通过以下检查。
 
 - `python3 tools/gen_domain_views.py --check --master-table contract/interface-table.md`
 - `python3 tools/contract_gate.py`

@@ -76,12 +76,26 @@
 - **提出人**：@kkozia188（RT-Control，负责人兼接口负责人在执行会话批准 P0 方案）。
 - **影响域**：Navigation、RT-Control 及轨迹测试/Gazebo 消费者须统一接口 SHA 和协调库源码锁，重编消息和 typesupport 后同窗升级。嵌套字段和命令布局改变，不同步会导致 ROS 类型不匹配、话题不通，不能只更新一端。部署前停稳、失能/停用；失败时两端共同恢复 C0 基线 `250a91b` 与对应旧实现/配置。V2 的旧期限、inflight 和误差上界字段在 P0 保留为零，不恢复其旧机制。当前未发布、未部署，详见 `contract/swerve-trajectory.md`。
 
+### 非破坏性：区分抓后观测停止收帧与头部停稳
+
+- **接口**：P-IF-08 `/perception/update_wall_map`（`robot_perception_interfaces/action/UpdateWallMap`）反馈末尾新增 `bool sampling_closed`。P-IF-14 `/perception/finish_wall_observation`（`robot_perception_interfaces/srv/FinishWallObservation`）仅补充时序说明，服务字段及成功条件不变。
+- **原因**：原 `capture_complete` 需等待头部停稳并释放资源，持箱转向无法区分停止收帧与头部收尾。为等待停稳而提前结束采样会缩短可用采样窗口。
+- **提出人**：@kkozia188（Autonomy）
+- **影响域**：Perception 在封存输入后立即反馈，Autonomy 仅在本次外部采集的 Goal 和操作编号匹配时使用。Action 反馈线格式改变，两域须同步到同一接口提交并重新构建，不混跑。
+
 ### 新增：掉箱精识别一次处理全部候选区域
 
 - **接口**：P-IF-06 `RecoveryObservation.matched_candidate_ids` 为 `string[]`。
 - **原因**：同一实测箱可匹配多个粗候选区域，分批识别可能重复计箱。
 - **提出人**：@kkozia188（Autonomy）
 - **影响域**：视觉与 Autonomy 同窗重编和部署。每个实测箱仅一条观测，区域覆盖状态独立返回。
+
+### 非破坏性：运控状态增加当前阶段和剩余时间估计
+
+- **接口**：M-IF-05 `/motion/state` 的 `ManipulationState` 末尾依次增加 `current_stage`、`estimated_remaining_s`、`remaining_time_valid`、`remaining_time_source`。
+- **原因**：Autonomy 需要在抓取结束前安排视觉更新，原分臂阶段无法给出距离持箱位还有多久，也无法区分估计无效与剩余零秒。
+- **提出人**：@231055558（Motion）
+- **影响域**：Motion、Autonomy、监控中继和外部调试客户端。M-IF-04/09/10 的反馈和结果、M-IF-06 的响应也嵌套此消息。各端须锁定同一接口 SHA，同窗重编、切换或回滚；进度估计不改变动作终态和运动许可。
 
 ### 破坏性：Rolling 改为含升降的 15 轴，RT-Control 执行中本地刹停
 

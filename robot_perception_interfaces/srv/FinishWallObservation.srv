@@ -2,7 +2,8 @@
 # 让正在进行的 UpdateWallMap 立即结束采样，用已采到的有效帧继续离线处理；
 # 结果仍由原 Action 的 Result 返回（map_committed 与完整快照）。
 # 与取消不同：取消是放弃本次更新、不提交；本服务是“采样到此为止，照常处理”。
-# 必须在采样真正停止（不再接收新帧、头部已停稳）之后才返回，调用方据此让底盘转向。
+# 对匹配的请求，关闭收帧后立即在原 Action 发布 sampling_closed=true，不等待头部停稳。
+# 本服务的成功应答仍须等待 capture_complete 条件成立。发出请求本身不代表已停止收帧。
 # 有效帧是否足够由视觉判断；不够时原 Action 以 map_committed=false 结束并说明原因。
 # 填正在进行的 UpdateWallMap 的 context.operation_id；不匹配时拒绝。
 unique_identifier_msgs/UUID operation_id

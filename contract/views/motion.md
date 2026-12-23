@@ -67,6 +67,9 @@
 
 出现在 ROS graph 中即为违约：
 
+- `/rt/enable`
+- `/rt/disable`
+- `/rt/reset_fault`
 - `/rt/arms/rolling/open_session`
 - `/rt/arms/rolling/close_session`
 - `/cmd_vel_safe`

@@ -18,6 +18,10 @@ class V3RollingAxesTest(unittest.TestCase):
         cls.contract = yaml.safe_load((ROOT / "contract/endpoints.yaml").read_text())
 
     def test_registered_order_and_units(self):
+        arms = self.contract["axis_sets"]["v3_dual_arm"]
+        self.assertEqual(arms["joint_names"], NAMES[:-1])
+        self.assertEqual(arms["count"], 14)
+        self.assertEqual((arms["position_unit"], arms["velocity_unit"]), ("rad", "rad/s"))
         axes = self.contract["axis_sets"]["v3_dual_arm_updown"]
         self.assertEqual(axes["joint_names"], NAMES)
         self.assertEqual(axes["count"], 15)
@@ -25,8 +29,16 @@ class V3RollingAxesTest(unittest.TestCase):
 
     def test_trajectory_endpoints_reference_the_same_axis_set(self):
         endpoints = {entry["id"]: entry for entry in self.contract["endpoints"]}
-        for identifier in ("R-IN-02", "R-IN-22", "M-09"):
+        for identifier in ("R-IN-02", "R-IN-22", "M-09", "R-OUT-07"):
             self.assertEqual(endpoints[identifier]["axis_set"], "v3_dual_arm_updown")
+
+    def test_rolling_wire_arrays_match_the_axis_set(self):
+        point = (ROOT / "robot_motion_interfaces/msg/RollingJointPoint.msg").read_text()
+        self.assertIn("float64[15] positions", point)
+        self.assertIn("float64[15] velocities", point)
+        state = (ROOT / "robot_rt_control_interfaces/msg/RollingJointControlState.msg").read_text()
+        self.assertIn("uint8 STOP_POSITION_GUARD=7", state)
+        self.assertIn("uint8 NOT_STOPPABLE=7", state)
 
     def test_gate_rejects_unknown_axis_reference(self):
         document = copy.deepcopy(self.contract)
