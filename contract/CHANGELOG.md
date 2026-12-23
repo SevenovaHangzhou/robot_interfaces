@@ -37,6 +37,13 @@
 
 ## [Unreleased]
 
+### 非破坏性：区分抓后观测停止收帧与头部停稳
+
+- **接口**：P-IF-08 `/perception/update_wall_map`（`robot_perception_interfaces/action/UpdateWallMap`）反馈末尾新增 `bool sampling_closed`。P-IF-14 `/perception/finish_wall_observation`（`robot_perception_interfaces/srv/FinishWallObservation`）仅补充时序说明，服务字段及成功条件不变。
+- **原因**：原 `capture_complete` 需等待头部停稳并释放资源，持箱转向无法区分停止收帧与头部收尾。为等待停稳而提前结束采样会缩短可用采样窗口。
+- **提出人**：@kkozia188（Autonomy）
+- **影响域**：Perception 在封存输入后立即反馈，Autonomy 仅在本次外部采集的 Goal 和操作编号匹配时使用。Action 反馈线格式改变，两域须同步到同一接口提交并重新构建，不混跑。
+
 ### 新增：掉箱精识别一次处理全部候选区域
 
 - **接口**：P-IF-06 `RecoveryObservation.matched_candidate_ids` 为 `string[]`。
