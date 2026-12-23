@@ -928,7 +928,7 @@ endpoints:
     consumers: [autonomy]
     qos: Q_STATE
     rate_hz: [10, 10]
-    constraint: "持续发布执行事实：当前操作、分臂阶段、关联箱 ID、吸附事实、阀输出是否已确认释放、上部是否停稳；Action 结束后继续发布；持箱与否的业务判断由 Autonomy 做；各项观测带自己的时间，重发不刷新旧观测时间；warnings[] 报告业务警告和阻断故障，error 只表达任务级错误"
+    constraint: "持续发布执行事实：当前操作、分臂阶段、关联箱 ID、吸附事实、阀输出是否已确认释放、上部是否停稳；Action 结束后继续发布；持箱与否的业务判断由 Autonomy 做；各项观测带自己的时间，重发不刷新旧观测时间；warnings[] 报告业务警告和阻断故障，error 只表达任务级错误。current_stage 表示当前动作阶段。仅在消息新鲜、操作上下文匹配且 remaining_time_valid=true 时使用 estimated_remaining_s（截至 header.stamp 本次动作预计剩余秒数，非负有限；抓取到持箱，放箱到返回指定姿态）。remaining_time_source 为 trajectory、fixed_wait 或 trajectory+fixed_wait；无法估计时为 unknown、有效标志为 false，忽略秒数。进度仅用于调度，不能代替动作终态、停稳确认或转向许可"
 
   - id: N-IF-16
     ros_name: /navigation/detect_dropped_boxes

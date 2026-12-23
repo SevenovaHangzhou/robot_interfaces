@@ -44,6 +44,13 @@
 - **提出人**：@kkozia188（Autonomy）
 - **影响域**：视觉与 Autonomy 同窗重编和部署。每个实测箱仅一条观测，区域覆盖状态独立返回。
 
+### 非破坏性：运控状态增加当前阶段和剩余时间估计
+
+- **接口**：M-IF-05 `/motion/state` 的 `ManipulationState` 末尾依次增加 `current_stage`、`estimated_remaining_s`、`remaining_time_valid`、`remaining_time_source`。
+- **原因**：Autonomy 需要在抓取结束前安排视觉更新，原分臂阶段无法给出距离持箱位还有多久，也无法区分估计无效与剩余零秒。
+- **提出人**：@231055558（Motion）
+- **影响域**：Motion、Autonomy、监控中继和外部调试客户端。M-IF-04/09/10 的反馈和结果、M-IF-06 的响应也嵌套此消息。各端须锁定同一接口 SHA，同窗重编、切换或回滚；进度估计不改变动作终态和运动许可。
+
 ### 破坏性：Rolling 改为含升降的 15 轴，RT-Control 执行中本地刹停
 
 - **接口**：M-09 `/rt/arms/rolling/target_batch`（`robot_motion_interfaces/msg/RollingJointPoint` 的 `positions`、`velocities` 由 `float64[14]` 改为 `float64[15]`，轴序 `axis_sets.v3_dual_arm_updown`：right_joint1..7、left_joint1..7、updown）；R-OUT-07 `/rt/arms/rolling/state`（`RollingJointControlState` 新增 `STOP_POSITION_GUARD=7`；`NOT_STOPPABLE` 保留常量值，RT-Control 不再产生）。M-09 准入不再按“任一点起能否停住”拒绝。
