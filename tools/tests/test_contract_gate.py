@@ -25,6 +25,12 @@ class ContractGateTest(unittest.TestCase):
         self.assertIn("CANCELED 必须对应车已停止，无法确认时返回失败", endpoint["constraint"])
         self.assertNotIn("SUCCEEDED 必须同时满足", endpoint["constraint"])
 
+    def test_operator_enable_services_are_not_public_contracts(self) -> None:
+        names = {"/rt/enable", "/rt/disable", "/rt/reset_fault"}
+        self.assertTrue(names.issubset(self.document["removed_endpoints"]))
+        self.assertTrue(names.isdisjoint(e["ros_name"] for e in self.document["endpoints"]))
+        self.assertFalse(Path("robot_rt_control_interfaces/srv/RtEnable.srv").exists())
+
     def test_rejects_type_owned_by_another_domain(self) -> None:
         document = copy.deepcopy(self.document)
         endpoint = next(e for e in document["endpoints"] if e["id"] == "N-01")

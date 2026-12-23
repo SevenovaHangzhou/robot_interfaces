@@ -1,0 +1,13 @@
+# Left maintenance sequence. Right requests are rejected before any motion or I/O.
+robot_system_interfaces/OperationContext context
+string side
+---
+robot_system_interfaces/OperationContext context
+bool completed
+ManipulationState final_state
+robot_system_interfaces/ErrorInfo error
+robot_system_interfaces/ErrorInfo[] warnings
+---
+ManipulationState state
+string phase
+robot_system_interfaces/ErrorInfo[] warnings

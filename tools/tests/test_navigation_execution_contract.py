@@ -158,7 +158,10 @@ class NavigationExecutionContractTest(unittest.TestCase):
         self.assertEqual(entry["type"], "robot_rt_control_interfaces/msg/WheelObservationArray")
         self.assertIn("FL/FR/RL/RR", entry["constraint"])
         self.assertEqual(self.endpoints["N-04"]["watchdog_ms"], 500)
-        self.assertEqual(self.endpoints["R-OUT-02"]["rate_hz"], [50, 50])
+
+    def test_chassis_feedback_rates(self):
+        for endpoint in ("R-OUT-02", "R-OUT-32", "R-OUT-33"):
+            self.assertEqual(self.endpoints[endpoint]["rate_hz"], [100, 100])
 
 
 if __name__ == "__main__":

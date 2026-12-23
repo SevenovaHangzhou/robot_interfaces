@@ -9,7 +9,7 @@
 本文只列 Motion 域**提供**与**消费**的跨域 endpoint，用于分域阅读。
 语义约束、成功判定、重试规则和错误码以权威契约为准，本文不重复。
 
-## 本域提供（13 条）
+## 本域提供（14 条）
 
 | ID | ROS 名称 | 形式 | 类型 | 消费方 | 约束 |
 | --- | --- | --- | --- | --- | --- |
@@ -26,6 +26,7 @@
 | M-IF-09 | `/motion/move_joints` | Action | `robot_motion_interfaces/action/MoveJoints` | Autonomy、外部/本地入口 | — |
 | M-IF-10 | `/motion/move_tcp` | Action | `robot_motion_interfaces/action/MoveDualTcp` | Autonomy、外部/本地入口 | — |
 | M-IF-11 | `/motion/pick_and_place` | Action | `robot_motion_interfaces/action/PickAndPlace` | Autonomy | — |
+| M-IF-12 | `/motion/battery_exchange` | Action | `robot_motion_interfaces/action/BatteryExchange` | 外部/本地入口 | — |
 
 ## 本域消费（24 条）
 
@@ -58,6 +59,7 @@
 
 ## 本域禁止的通信边
 
+- 不得访问 `/rt/base/trajectory/command`
 - 不得访问 `/rt/vacuum/pump/set_enabled`
 - 不得访问 `/rt/led/set_rgbw`
 
@@ -65,6 +67,9 @@
 
 出现在 ROS graph 中即为违约：
 
+- `/rt/enable`
+- `/rt/disable`
+- `/rt/reset_fault`
 - `/rt/arms/rolling/open_session`
 - `/rt/arms/rolling/close_session`
 - `/cmd_vel_safe`

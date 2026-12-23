@@ -11,6 +11,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/ErrorInfo.msg"
   "msg/DomainReadiness.msg"
   "msg/OperationContext.msg"
+  "msg/SwerveTrajectorySegment.msg"
+  "msg/SwerveSegmentBounds.msg"
   DEPENDENCIES std_msgs unique_identifier_msgs
 )
 

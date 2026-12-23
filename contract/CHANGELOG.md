@@ -1,3 +1,12 @@
+## [Unreleased] - RT-Control operator service ownership
+
+### 破坏性：RT-Control 外部使能服务移入域内接口包
+
+- **接口**：`/rt/enable`、`/rt/disable`、`/rt/reset_fault` 的 `RtEnable` 类型从 `robot_rt_control_interfaces/srv/RtEnable` 移到 RT-Control 域内包 `rt_control_interfaces/srv/RtEnable`。
+- **原因**：三个服务只有 RT-Control 提供方和操作台外部消费者，未跨越业务域边界。
+- **提出人**：@kkozia188（RT-Control）。
+- **影响域**：robot_driver 的服务端、robot_operator_web 客户端和依赖这些服务的操作脚本必须同一发布窗口切换。旧类型与新类型全名不同，混用时服务无法匹配。
+
 # 接口变更日志
 
 本文是 `robot_interfaces` 全部公共接口变更的唯一记录。任何触及
@@ -35,7 +44,37 @@
 
 ---
 
+## [Unreleased] - Advantech field integration
+
+### 新增：现场运控换电接口
+
+- **接口**：M-IF-12 `/motion/battery_exchange`，`robot_motion_interfaces/action/BatteryExchange`。
+- **原因**：研华运控现场已提供左侧换电流程，需要固化为统一公共接口。
+- **提出人**：@231055558（Motion）。
+- **影响域**：Motion 与直接调用方，使用整机接口候选 SHA 同步升级。
+
+### 破坏性：研华 Rolling 运行接口统一为 15 轴
+
+- **接口**：M-09、R-IN-02、R-IN-22、R-OUT-07 使用含 `updown` 的 15 轴数组和现场停车保护状态。
+- **原因**：研华当前运控实际加载的 `interfaces-motion-rolling15` 已使用 15 轴，电控加载 `STOP_POSITION_GUARD`。
+- **提出人**：@kkozia188（RT-Control）。
+- **影响域**：Motion、RT-Control、Autonomy 及所有 Rolling 发送方，必须同步重编并使用同一 SHA。
+
 ## [Unreleased]
+
+### 非破坏性：底盘动态反馈统一为 100 Hz，明确待生效取消回执
+
+- **接口**：R-OUT-02、R-OUT-33 从 50 Hz 提升到 R-OUT-32 的 100 Hz；沿用 RESULT_CANCELED 和现有原因码，消息布局和 QoS 不变。
+- **原因**：避免候选取消后仍显示等待激活，统一底盘采样时刻并缩短回执等待时间（ELECTRI-281）。
+- **提出人**：@kkozia188（RT-Control）
+- **影响域**：RT-Control、Navigation、Perception、Autonomy 同步版本并核对订阅负载；融合 /odom 不变。回滚时同步恢复旧版本。
+
+### 破坏性：舵轮 P0 下发分段包络并移除命令 valid_until
+
+- **接口**：N-08 `SwerveTrajectoryCommand` 删除 `valid_until`、新增 `limits_version`；`SwerveTrajectorySegment` 新增 38-double `SwerveSegmentBounds`。R-OUT-33 `SwerveTrajectoryStateV2` 与 R-OUT-33C 配置快照新增 `limits_version`，V2 新增拒绝详情和原因常量，已有常量值保持不变。trajectory 模式不再发布 R-OUT-31/31C，R-OUT-32 保留。
+- **原因**：导航已经对最终请求验证完整区间包络；P0 电控按自身限值复核包络并同步准入，采用单映像实时执行、ROS 整数交接相位及 steady 停车计时，取消独立授权期限与时钟误差上界。已有待生效轨迹拒绝新 REPLACE；HOLDING 按参考舵角衔接，停稳只在准入检查。决策见 [ELECTRI-281](https://linear.app/sevenova/issue/ELECTRI-281) / [robot_driver#406](https://github.com/SevenovaHangzhou/robot_driver/issues/406)。
+- **提出人**：@kkozia188（RT-Control，负责人兼接口负责人在执行会话批准 P0 方案）。
+- **影响域**：Navigation、RT-Control 及轨迹测试/Gazebo 消费者须统一接口 SHA 和协调库源码锁，重编消息和 typesupport 后同窗升级。嵌套字段和命令布局改变，不同步会导致 ROS 类型不匹配、话题不通，不能只更新一端。部署前停稳、失能/停用；失败时两端共同恢复 C0 基线 `250a91b` 与对应旧实现/配置。V2 的旧期限、inflight 和误差上界字段在 P0 保留为零，不恢复其旧机制。当前未发布、未部署，详见 `contract/swerve-trajectory.md`。
 
 ### 非破坏性：区分抓后观测停止收帧与头部停稳
 
@@ -71,6 +110,21 @@
 - **原因**：单面观测可确定吸盘接触位置和方向，但箱体中心可能未知。两项有效性独立表达。
 - **提出人**：@kkozia188（Autonomy）
 - **影响域**：视觉和 Autonomy 锁同一接口 SHA 同窗重编并重启。嵌套消息布局改变，须协同切换或回滚。
+
+### 破坏性：轨迹配置按激活发布
+
+- **接口**：R-OUT-33 使用 SwerveTrajectoryStateV2，新增 R-OUT-33C SwerveTrajectoryConfigurationSnapshot。
+- **原因**：固定几何与限值此前随每帧 50 Hz 状态传输。可靠保留最近一次配置，支持晚启动订阅，消费者核对会话与配置标识后使用。
+- **提出人**：@ppp（现场导航需求）。
+- **影响域**：RT-Control、Navigation 和轨迹测试工具同步升级或回滚；原状态类型的订阅者无法接收新版状态。
+
+### 新增：四舵轮轨迹命令、执行状态与独立制动能力集成候选
+
+- **接口**：N-08 `/rt/base/trajectory/command`（`robot_navigation_interfaces/msg/SwerveTrajectoryCommand`）、R-OUT-33 `/rt/base/trajectory/state`（`robot_rt_control_interfaces/msg/SwerveTrajectoryState`），以及成员 `robot_system_interfaces/msg/SwerveTrajectorySegment`、`robot_rt_control_interfaces/msg/SwerveTrajectoryConfiguration`；N-04 与 N-08 按控制器配置互斥。
+- **原因**：导航需下发包含停车储备的共同轨迹，由实机独立准入和按时执行；12-07 交接发现旧接口副本缺能力字段、五字段顺序不同、普通 TRACK 与 STOP 上限口径混用。本分支从 main 集成已实现的轨迹接口，普通运动按普通限值，STOP 储备按独立制动限值，实测关节健康不受旧速度接口 ready 关闭影响。
+- **提出人**：@kkozia188（RT-Control，用户 2026-12-08 要求独立接口分支；Navigation 负责其消费者适配）。
+- **影响域**：Navigation、RT-Control；Gazebo 为测试消费者。四份轨迹消息的字段类型、顺序、常量和模块索引保持 `d9bdf9de22de281fc44f5a324e94095500d56f61`，仅修正文档/注释；不得采用另一份工作树的字段重排。新分支不表示正式发布，两端须统一最终完整 SHA 并重编生成消息和 typesupport。与 main 新增类型必须整体升级；与旧轨迹候选不因字段相同而免除源版本核对。先停稳、失能/停用再原子升级或回滚，不能只替换导航二进制。驱动行为基线 `21805c76a37bdf206f06d82ffb346939841fd9b1`；本分支未合并、未部署，评审/发布/实机验收另行进行。
+
 
 ### 破坏性：N-01 公共成功终态以 Nav2 成功为准
 

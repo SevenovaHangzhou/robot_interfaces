@@ -28,8 +28,8 @@ Service / Action 的 Server。
 4. 有明确的单位、坐标系、时效和成功语义
 
 反向即退出条件：**不在总表中的类型不得留在本仓库**。域内接口由各域自持，
-例如 RT-Control 的 `/plc/io_state`、`/rt/enable` 归 `robot_driver` 的
-`rt_control_interfaces`。
+例如 RT-Control 的 `/plc/io_state`、`/rt/enable`、`/rt/disable` 和 `/rt/reset_fault` 归 `robot_driver` 的
+`rt_control_interfaces`。后三个服务保留名称，但类型迁移为 `rt_control_interfaces/srv/RtEnable`，操作台和服务端必须同窗更新。
 
 ## 包结构
 
@@ -66,10 +66,9 @@ ROS 标准类型不会为了目录对称而包装一层。`/rt/base/cmd_vel`、`
 
 ## V3 轴合同与兼容边界
 
-V3 FJT/Rolling 只控制双臂：`right_joint1..7` 后接 `left_joint1..7`，14个旋转轴的
-position 全为 rad、velocity 全为 rad/s。Updown、PP、头部和底盘均为独立资源。
-`contract/endpoints.yaml` 的 `axis_sets.v3_dual_arm` 保存轴序与哈希；Motion 必须用该哈希
-打开会话，旧双六轴＋turn＋updown 的14元素数组不兼容，不得只换哈希后重放旧轨迹。
+研华整机的 FJT/Rolling 使用 `contract/endpoints.yaml` 中的 `axis_sets.v3_dual_arm_updown`：
+`right_joint1..7` 后接 `left_joint1..7`（rad、rad/s），最后是 `updown`（m、m/s）。
+Rolling 每个点都必须包含全部 15 轴，不能把旧 14 轴数组直接重放。切换与回滚见[研华接口整合说明](docs/advantech-field-release.md)。
 
 本轮迁移的是 RT 接口。G-01、P-01/P-02、M-08 仍保留旧消费者的 wire schema；N-17 的同名服务已迁入导航包，
 已标为 `legacy_only`；这不是它们已适配 V3 的承诺。旧固定25箱/15序列/0.74m、Turn阶段、
