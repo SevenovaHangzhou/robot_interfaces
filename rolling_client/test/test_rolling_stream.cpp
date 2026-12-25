@@ -73,6 +73,31 @@ TEST_F(RollingStreamTest, StartWaitsForFreshStateAndMatchedReader)
   EXPECT_EQ(status().phase, Phase::kIdle);
 }
 
+TEST_F(RollingStreamTest, UnifiedWriterRequiresGrantAndInterruptsOnHandoff)
+{
+  auto state = report(ControllerState::HOLDING, kEpoch, 8U);
+  state.activation_session.uuid[0] = 4U;
+  controller(state);
+  EXPECT_EQ(send(), SendResult::kControllerBusy);
+  state.generation = 14U;
+  controller(state);
+  ASSERT_EQ(send(), SendResult::kSent);
+  EXPECT_EQ(batch_.activation_session, state.activation_session);
+  EXPECT_EQ(batch_.generation, state.generation);
+  EXPECT_EQ(batch_.sequence, 9U);
+  state.last_sequence = batch_.sequence;
+  state.generation = 16U;
+  controller(state);
+  EXPECT_EQ(status().phase, Phase::kInterrupted);
+  EXPECT_EQ(send(), SendResult::kEnded);
+  ASSERT_TRUE(stream_.reset());
+  ASSERT_EQ(send(), SendResult::kSent);
+  EXPECT_EQ(batch_.sequence, 10U);
+  ++state.activation_session.uuid[0];
+  controller(state);
+  EXPECT_EQ(status().phase, Phase::kInterrupted);
+}
+
 TEST_F(RollingStreamTest, FirstBatchUsesControllerEpochAndNextSequence)
 {
   controller(report(ControllerState::HOLDING, kEpoch, 7U));

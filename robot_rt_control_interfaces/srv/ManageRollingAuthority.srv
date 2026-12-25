@@ -1,0 +1,24 @@
+# R-IN-26. Only a verified caller may modify an assignment.
+uint8 QUERY=0
+uint8 ACQUIRE=1
+uint8 RELEASE=2
+uint8 UPPER=1
+uint8 BASE=2
+uint8 WHOLE_BODY=3
+uint8 operation
+# QUERY uses zero scope, UUIDs and generations. For mutations use the current
+# activation session and a unique nonzero request UUID, with expected generation
+# for each affected slot. Unaffected generation fields must be zero.
+uint8 scope
+unique_identifier_msgs/UUID activation_session
+unique_identifier_msgs/UUID request_id
+uint64 expected_upper_generation
+uint64 expected_base_generation
+---
+# A successful mutation only changes the assignment. No motion or enable command.
+# On an unknown result, QUERY and compare the last change IDs before proceeding.
+bool accepted
+robot_system_interfaces/ErrorInfo error
+unique_identifier_msgs/UUID activation_session
+robot_rt_control_interfaces/AuthoritySlot upper
+robot_rt_control_interfaces/AuthoritySlot base

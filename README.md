@@ -40,8 +40,8 @@ IDL 按 endpoint **提供方所属域**唯一归档，包名即责任边界：
 | Autonomy | `robot_autonomy_interfaces` | 外部任务入口与终态 | G-01 |
 | Perception | `robot_perception_interfaces` | 箱墙计划、精定位、障碍点云 | P-01～03 |
 | Navigation | `robot_navigation_interfaces` | 导航、定位状态、地标与掉箱粗定位 | N-01、N-05、N-10～N-17、N-IF-16 |
-| Motion | `robot_motion_interfaces` | 分阶段运动、抓取、放箱、终止与 Rolling 目标 | M-08、M-09、M-IF-* |
-| RT-Control | `robot_rt_control_interfaces` | 使能、泵阀、IO、执行器动作、保护、模块状态与 Rolling | R-IN-03～17、R-OUT-05～27 |
+| Motion | `robot_motion_interfaces` | 分阶段运动、抓取、放箱、终止与 Rolling 目标 | M-08、M-09、M-10、M-IF-* |
+| RT-Control | `robot_rt_control_interfaces` | 泵阀、IO、执行器动作、保护、模块状态与 Rolling | R-IN-03～27、R-OUT-05～34 |
 | 五域共享 | `robot_system_interfaces` | 就绪心跳、统一错误载荷 | P-04、M-06、N-06、R-OUT-09 |
 | 五域共享 | `robot_interfaces_qos` | 命名 QoS 剖面（C++ / Python） | 全部命名剖面 |
 | Motion 使用 | `robot_interfaces_rolling_client` | Rolling 发送端 C++ 客户端，不含 IDL | M-09、R-OUT-07 |
@@ -62,7 +62,7 @@ ROS 标准类型不会为了目录对称而包装一层。`/rt/base/cmd_vel`、`
 `robot_interfaces_rolling_client` 依赖 `motion`、`rt_control` 和 `robot_interfaces_qos`，
 任何接口包都不依赖它。
 
-底盘、双臂、升降和 PP 当前按各自资源独立准入，不建立跨组运动互斥；同一资源仍必须保持唯一 writer，FJT/Rolling 继续互斥。触边等已明确保护按其独立状态和锁存协议执行。
+全身 Rolling 联调分支使用 `/rt/rolling/{upper,base,whole_body}`。Motion 与 Navigation 可以分别持有 UPPER 和 BASE，WHOLE_BODY 必须原子取得；同一资源只能有一个 writer。不能把旧 FJT 或模式切换服务当作全身控制器的授权入口。独立控制器与整机控制器的区别、持权交接、安装回执、联动停车与回滚见[联调契约](contract/swerve-trajectory.md)。这不是正式发布版本，请勿与旧话题、旧消息混跑。
 
 ## V3 轴合同与兼容边界
 

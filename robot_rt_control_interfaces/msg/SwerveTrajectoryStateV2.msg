@@ -1,4 +1,4 @@
-# R-OUT-33 /rt/base/trajectory/state. RT-Control -> Navigation.
+# R-OUT-33 /rt/rolling/base/state. RT-Control -> Navigation.
 # Rolling installation and execution state. See contract/swerve-trajectory.md.
 uint8 TRACK=1
 uint8 STOPPING=2
@@ -59,8 +59,15 @@ uint8 REJECT_SEGMENT_NONE=255
 builtin_interfaces/Time snapshot_time
 uint64 state_sequence
 unique_identifier_msgs/UUID activation_session
+# The unified writer requires a task assignment. Zero generation means no BASE grant.
+bool authority_required
+uint64 generation
 uint64 epoch
 bool command_ready
+# True while WHOLE_BODY is granted or a combined edit, execution or linked stop
+# still occupies the base. Navigation must not claim these revisions or send STOP.
+# False alone grants no authority. The standalone base writer always reports false.
+bool whole_body_active
 bool clock_synchronized
 # Immutable model/ordinary limits for this activation, not a revision protocol.
 bool configuration_valid
@@ -82,6 +89,7 @@ uint64 last_consumed_sequence
 # STAGED is not installation. Recover missed INSTALL results from timeline_revision.
 # Activation is reported separately via active_sequence and active_replace_from.
 unique_identifier_msgs/UUID last_command_session
+uint64 last_command_generation
 uint64 last_command_epoch
 uint64 last_sequence
 uint8 last_result

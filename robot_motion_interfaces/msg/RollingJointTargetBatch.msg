@@ -1,6 +1,9 @@
 # Replaces the buffered rolling trajectory from replace_from onwards (M-09).
 uint16 MAX_POINTS=256
 
+# Echo R-OUT-07 and the R-IN-26 UPPER grant. Standalone controllers use zero values.
+unique_identifier_msgs/UUID activation_session
+uint64 generation
 # RollingJointControlState.epoch of the activation this batch is meant for.
 uint32 epoch
 # Strictly increasing within one activation.

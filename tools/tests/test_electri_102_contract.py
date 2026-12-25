@@ -54,10 +54,12 @@ class RollingSchemaTest(unittest.TestCase):
         ):
             self.assertFalse((RT_PACKAGE / name).exists(), name)
 
-    def test_batch_and_point_carry_only_timing_and_targets(self) -> None:
+    def test_batch_binds_activation_grant_timing_and_targets(self) -> None:
         self.assertEqual(
             fields(motion_schema("msg/RollingJointTargetBatch.msg")),
             [
+                "unique_identifier_msgs/UUID activation_session",
+                "uint64 generation",
                 "uint32 epoch",
                 "uint64 sequence",
                 "builtin_interfaces/Time replace_from",
@@ -74,11 +76,13 @@ class RollingSchemaTest(unittest.TestCase):
             ],
         )
 
-    def test_state_has_five_fields_and_distinct_codes(self) -> None:
+    def test_state_has_activation_grant_receipt_and_distinct_codes(self) -> None:
         state = schema("msg/RollingJointControlState.msg")
         self.assertEqual(
             fields(state),
             [
+                "unique_identifier_msgs/UUID activation_session",
+                "uint64 generation",
                 "uint32 epoch",
                 "uint8 state",
                 "uint64 last_sequence",
@@ -99,6 +103,25 @@ class RollingSchemaTest(unittest.TestCase):
         # A final trajectory ends with its own result and stop reason.
         self.assertIn("FINAL_NOT_AT_REST", codes)
         self.assertIn("STOP_COMPLETED", codes)
+
+    def test_whole_body_edit_and_receipt_share_identity_and_limits(self) -> None:
+        command = fields(motion_schema("msg/WholeBodyRollingCommand.msg"))
+        state = fields(schema("msg/WholeBodyRollingState.msg"))
+        for field in ("unique_identifier_msgs/UUID activation_session", "uint64 generation", "uint64 epoch"):
+            self.assertIn(field, command)
+            self.assertIn(field, state)
+        self.assertIn("RollingJointPoint[<=256] upper_points", command)
+        self.assertIn("robot_system_interfaces/SwerveTrajectorySegment[<=16] base_segments", command)
+        self.assertIn("uint64 base_revision", command)
+        self.assertIn("uint64 timeline_revision", state)
+        for field in ("uint64 last_command_generation", "uint64 last_command_epoch", "uint64 last_sequence",
+                      "uint64 terminal_generation", "uint64 terminal_epoch", "uint64 terminal_revision",
+                      "uint8 terminal_outcome", "bool upper_measured_stopped", "bool base_measured_stopped"):
+            self.assertIn(field, state)
+        base = constants("msg/SwerveTrajectoryStateV2.msg")
+        whole = constants("msg/WholeBodyRollingState.msg")
+        self.assertEqual({k: v for k, v in whole.items() if k.startswith("RESULT_")},
+                         {k: v for k, v in base.items() if k.startswith("RESULT_")})
 
     def test_mode_service_takes_only_the_target(self) -> None:
         service = schema("srv/SetJointControlMode.srv")
@@ -126,12 +149,12 @@ class RollingEndpointTest(unittest.TestCase):
                 "Q_DEFAULT",
             ),
             "M-09": (
-                "/rt/arms/rolling/target_batch",
+                "/rt/rolling/upper/command",
                 "robot_motion_interfaces/msg/RollingJointTargetBatch",
                 "Q_ROLLING_COMMAND",
             ),
             "R-OUT-07": (
-                "/rt/arms/rolling/state",
+                "/rt/rolling/upper/state",
                 "robot_rt_control_interfaces/msg/RollingJointControlState",
                 "Q_ROLLING_STATE",
             ),

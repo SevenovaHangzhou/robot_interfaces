@@ -86,7 +86,9 @@
 ## 本域禁止的通信边
 
 - 不得访问 `/rt/base/cmd_vel`
-- 不得访问 `/rt/base/trajectory/command`
+- 不得访问 `/rt/rolling/base/command`
+- 不得访问 `/rt/rolling/upper/command`
+- 不得访问 `/rt/rolling/whole_body/command`
 - 不得访问 `/rt/arms/follow_joint_trajectory`
 - 不得访问 `/rt/enable`
 - 不得访问 `/rt/disable`
@@ -99,6 +101,11 @@
 - `/rt/enable`
 - `/rt/disable`
 - `/rt/reset_fault`
+- `/rt/arms/rolling/target_batch`
+- `/rt/arms/rolling/state`
+- `/rt/base/trajectory/command`
+- `/rt/base/trajectory/state`
+- `/rt/base/trajectory/configuration`
 - `/rt/arms/rolling/open_session`
 - `/rt/arms/rolling/close_session`
 - `/cmd_vel_safe`

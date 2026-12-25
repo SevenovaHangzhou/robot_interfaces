@@ -176,6 +176,12 @@ class NavigationExecutionContractTest(unittest.TestCase):
         self.assertEqual(command['base_revision'], 'uint64')
         self.assertEqual(command[f"MAX_HANDOFF_NS={policy['max_handoff_ns']}"], 'uint32')
         self.assertEqual(state['timeline_revision'], 'uint64')
+        self.assertEqual(command['generation'], 'uint64')
+        self.assertEqual(state['generation'], 'uint64')
+        self.assertEqual(state['last_command_generation'], 'uint64')
+        self.assertEqual(state['authority_required'], 'bool')
+        self.assertEqual(state['whole_body_active'], 'bool')
+        self.assertIn('whole_body_active', self.endpoints['R-OUT-33']['constraint'])
         self.assertEqual(state['RESULT_INSTALLED=7'], 'uint8')
         self.assertTrue({'base_active_sequence', 'predecessor_sequence'}.isdisjoint(command))
         self.assertTrue({'future_count', 'inflight_sequence', 'active_valid_until',
@@ -185,7 +191,7 @@ class NavigationExecutionContractTest(unittest.TestCase):
         for name, topic, producer in [("N-08", "command", "navigation"),
                                       ("R-OUT-33", "state", "rt_control")]:
             endpoint = self.endpoints[name]
-            self.assertEqual(endpoint["ros_name"], "/rt/base/trajectory/" + topic)
+            self.assertEqual(endpoint["ros_name"], "/rt/rolling/base/" + topic)
             self.assertEqual(endpoint["producer"], producer)
 
 

@@ -1,4 +1,4 @@
-# N-08 /rt/base/trajectory/command. Navigation -> RT-Control.
+# N-08 /rt/rolling/base/command. Navigation -> RT-Control.
 # Rolling suffix replacement. See contract/swerve-trajectory.md.
 uint8 REPLACE=1
 uint8 STOP=2
@@ -7,7 +7,9 @@ uint32 MAX_HANDOFF_NS=750000000
 uint8 operation
 # RT-issued nonzero UUID, fresh on every activation including process restarts.
 unique_identifier_msgs/UUID activation_session
-# RT-issued nonzero admission generation. STOP/invalidation fences the old epoch.
+# R-IN-26 BASE grant, echoed on STOP and REPLACE. Zero for standalone operation.
+uint64 generation
+# RT-issued motion epoch. STOP/invalidation fences the old epoch.
 uint64 epoch
 # Nonzero, strictly increasing within (activation_session, epoch), no wrap.
 # Consumed before validation; duplicates never extend authorization or restart work.

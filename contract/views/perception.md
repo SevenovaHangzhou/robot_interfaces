@@ -60,6 +60,11 @@
 - `/rt/enable`
 - `/rt/disable`
 - `/rt/reset_fault`
+- `/rt/arms/rolling/target_batch`
+- `/rt/arms/rolling/state`
+- `/rt/base/trajectory/command`
+- `/rt/base/trajectory/state`
+- `/rt/base/trajectory/configuration`
 - `/rt/arms/rolling/open_session`
 - `/rt/arms/rolling/close_session`
 - `/cmd_vel_safe`

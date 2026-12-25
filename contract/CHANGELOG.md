@@ -62,6 +62,20 @@
 
 ## [Unreleased]
 
+### 破坏性：全身 Rolling 统一命令、状态与控制权（ELECTRI-306）
+
+- **接口**：M-09 `robot_motion_interfaces/msg/RollingJointTargetBatch`、R-OUT-07 `robot_rt_control_interfaces/msg/RollingJointControlState` 增加 `activation_session` 和 `generation`，改到 `/rt/rolling/upper/{command,state}`。N-08 `robot_navigation_interfaces/msg/SwerveTrajectoryCommand` 和 R-OUT-33 `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` 增加 `generation`，状态另含 `authority_required`、`whole_body_active`、`last_command_generation`。N-08、R-OUT-33、R-OUT-33C 改到 `/rt/rolling/base/{command,state,configuration}`。
+- **原因**：导航和全身运动可使用同一序号。没有激活会话、控制权代次与占用标志，迟到的命令、STOP 和回执可能被另一任务误用。
+- **提出人**：@kkozia188（RT-Control）
+- **影响域**：RT-Control、Motion、Navigation、Rolling 客户端、仿真和回放工具须在同一窗口升级到同一完整 SHA。旧名称无法匹配，旧类型可能静默丢失命令和 STOP。禁止混跑；回退时整套恢复匹配的接口、消费者和配置，禁止自动重放。
+
+### 新增：全身组合后缀、安装终态与持权交接
+
+- **接口**：M-10 `robot_motion_interfaces/msg/WholeBodyRollingCommand`、R-OUT-34 `robot_rt_control_interfaces/msg/WholeBodyRollingState`、R-IN-26 `robot_rt_control_interfaces/srv/ManageRollingAuthority`（成员 `AuthoritySlot`）、R-IN-27 `control_msgs/srv/QueryTrajectoryState`。R-OUT-33C 的固定配置也供 Motion 使用。
+- **原因**：两条独立命令无法保证共同安装。全身轨迹需要同一交接时间、实时版本与可追溯的终态；参考完成与实测停稳之间仍需保留任务控制权。
+- **提出人**：@kkozia188（RT-Control）
+- **影响域**：Motion、Navigation、RT-Control。服务调用方与运动发布者必须有可信绑定。全身首包、联动停车、交还和回滚约定见 [Rolling 契约](swerve-trajectory.md)。
+
 ### 非破坏性：底盘 Rolling 相位固定 ROS/steady 首批锚点
 
 - **接口**：N-08 `/rt/base/trajectory/command`、R-OUT-33 `/rt/base/trajectory/state`、R-OUT-33C `/rt/base/trajectory/configuration` 的时间和相位语义，消息布局不变。

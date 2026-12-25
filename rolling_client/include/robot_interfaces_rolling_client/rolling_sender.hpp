@@ -21,8 +21,8 @@ namespace robot_interfaces_rolling_client
 {
 
 /// M-09 and R-OUT-07 ROS names.
-inline constexpr char kCommandTopic[] = "/rt/arms/rolling/target_batch";
-inline constexpr char kStateTopic[] = "/rt/arms/rolling/state";
+inline constexpr char kCommandTopic[] = "/rt/rolling/upper/command";
+inline constexpr char kStateTopic[] = "/rt/rolling/upper/state";
 
 class RollingSender
 {

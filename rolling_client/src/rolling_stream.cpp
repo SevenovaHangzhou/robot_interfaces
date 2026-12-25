@@ -23,7 +23,8 @@ void RollingStream::onState(const ControllerState & state, SteadyTime now)
   if (status_.phase != Phase::kAwaitingAck && status_.phase != Phase::kStreaming) {
     return;
   }
-  if (state.epoch != status_.epoch) {
+  if (state.epoch != status_.epoch || state.activation_session != status_.activation_session ||
+    state.generation != status_.generation) {
     status_.phase = Phase::kInterrupted;
     return;
   }
@@ -81,14 +82,19 @@ SendResult RollingStream::prepare(
   if (!state_fresh || !reader_matched) {
     return SendResult::kNotConnected;
   }
-  if (last_state_->state != ControllerState::HOLDING) {
+  const bool unified = std::any_of(last_state_->activation_session.uuid.begin(),
+    last_state_->activation_session.uuid.end(), [](auto byte) {return byte != 0;});
+  if (last_state_->state != ControllerState::HOLDING || unified != (last_state_->generation != 0)) {
     return SendResult::kControllerBusy;
   }
-  if (status_.epoch != last_state_->epoch) {
+  if (status_.epoch != last_state_->epoch ||
+    status_.activation_session != last_state_->activation_session) {
     // A new activation numbers its batches afresh.
     status_.epoch = last_state_->epoch;
     status_.last_sent_sequence = 0U;
   }
+  status_.activation_session = last_state_->activation_session;
+  status_.generation = last_state_->generation;
   status_.phase = Phase::kAwaitingAck;
   fill(window, batch);
   first_sent_time_ = now;
@@ -103,6 +109,8 @@ bool RollingStream::reset()
   Status cleared;
   // Sequences stay increasing within an epoch across trajectories.
   cleared.controller_state = status_.controller_state;
+  cleared.activation_session = status_.activation_session;
+  cleared.generation = status_.generation;
   cleared.epoch = status_.epoch;
   cleared.last_sent_sequence = status_.last_sent_sequence;
   status_ = cleared;
@@ -121,6 +129,8 @@ void RollingStream::fill(const Window & window, Batch & batch)
   // The controller reports the newest sequence it received in this epoch.
   const std::uint64_t sequence =
     std::max(last_state_->last_sequence, status_.last_sent_sequence) + 1U;
+  batch.activation_session = status_.activation_session;
+  batch.generation = status_.generation;
   batch.epoch = status_.epoch;
   batch.sequence = sequence;
   batch.replace_from = window.replace_from;

@@ -43,6 +43,10 @@ uint8 STOP_COMPLETED=6
 # The next commanded point's stop would leave the position margin; RT-Control brakes locally.
 uint8 STOP_POSITION_GUARD=7
 
+# R-IN-26 UPPER assignment. Zero generation on the unified controller means
+# no independent grant. Standalone controllers leave both fields zero.
+unique_identifier_msgs/UUID activation_session
+uint64 generation
 # Increments on every activation of the rolling controller.
 uint32 epoch
 uint8 state

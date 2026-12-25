@@ -18,7 +18,7 @@
 | N-01 | `/navigation/navigate_to_pose` | Action | `robot_navigation_interfaces/action/NavigateToPoseTask` | Autonomy | — |
 | N-04 | `/rt/base/cmd_vel` | Topic | `geometry_msgs/msg/Twist` | RT-Control | Q_CONTROL；20～50 Hz；看门狗 500 ms；ROS 标准类型；由 navigation 域发送；Twist 无 header，看门狗只使用 RT 本地接收间隔；后续 Motion 接管底盘另立协议 |
 | N-07 | `/rt/base/terminal_rotation_request` | Topic | `std_msgs/msg/Bool` | RT-Control | Q_CONTROL；50 Hz；看门狗 300 ms；ROS 标准类型；Navigation provides this request, as for N-04; design robot_driver#334 |
-| N-08 | `/rt/base/trajectory/command` | Topic | `robot_navigation_interfaces/msg/SwerveTrajectoryCommand` | RT-Control | Q_CONTROL；轨迹集成候选，未正式发布；显式 configure-time command_mode=trajectory，默认 velocity 不变；见 contract/swerve-trajectory.md |
+| N-08 | `/rt/rolling/base/command` | Topic | `robot_navigation_interfaces/msg/SwerveTrajectoryCommand` | RT-Control | Q_CONTROL；全身控制器要求 R-IN-26 的 BASE 授权，REPLACE 和 STOP 都携带该授权的 generation。独立底盘控制器显式选择 command_mode=trajectory，使用零代次。 |
 | N-05 | `/navigation/localization/status` | Topic | `robot_navigation_interfaces/msg/LocalizationStatus` | Autonomy | Q_STATE；10～20 Hz；最大年龄 200 ms |
 | N-10 | `/navigation/semanticmap/landmark_array` | Topic | `robot_navigation_interfaces/msg/LandmarkArray` | Perception、Autonomy、外部/本地入口 | Q_STATE |
 | N-11 | `/navigation/semanticmap/add_landmark` | Service | `robot_navigation_interfaces/srv/AddLandmark` | Perception、外部/本地入口 | — |
@@ -31,10 +31,11 @@
 | N-06 | `/navigation/readiness` | Topic | `robot_system_interfaces/msg/DomainReadiness` | Autonomy | Q_LATCHED；1 Hz |
 | N-IF-16 | `/navigation/detect_dropped_boxes` | Action | `robot_navigation_interfaces/action/DetectDroppedBoxes` | Autonomy | — |
 
-## 本域消费（11 条）
+## 本域消费（12 条）
 
 | ID | ROS 名称 | 形式 | 类型 | 提供方 | 约束 |
 | --- | --- | --- | --- | --- | --- |
+| R-IN-26 | `/rt/rolling/authority` | Service | `robot_rt_control_interfaces/srv/ManageRollingAuthority` | RT-Control | RT-Control 串行裁决上肢与底盘的任务级控制权。查询返回同一快照。 |
 | R-OUT-01 | `/tf` | Topic | `tf2_msgs/msg/TFMessage` | RT-Control | ROS 标准类型；robot_state_publisher 发布本体动态 TF |
 | R-OUT-01S | `/tf_static` | Topic | `tf2_msgs/msg/TFMessage` | RT-Control | Q_LATCHED；ROS 标准类型；robot_state_publisher 发布本体固定坐标边 |
 | R-OUT-02 | `/rt/base/odom` | Topic | `nav_msgs/msg/Odometry` | RT-Control | Q_FAST_STATE；100 Hz；最大年龄 200 ms；ROS 标准类型；frame_id=odom，child_frame_id=base_footprint；rt-control 不发 odom→base_footprint TF |
@@ -43,9 +44,14 @@
 | R-OUT-31 | `/rt/base/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | RT-Control | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
 | R-OUT-31C | `/rt_control/chassis/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | RT-Control | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
 | R-OUT-32 | `/rt_control/chassis/joint_states` | Topic | `sensor_msgs/msg/JointState` | RT-Control | Q_FAST_STATE；100 Hz；最大年龄 200 ms；ROS 标准类型 |
-| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | RT-Control | Q_ROLLING_STATE；100 Hz；最大年龄 200 ms；P1：timeline_revision 是安装确认；staged_sequence 是下一交接；保留 joint_states，不发布旧91字段状态。见 contract/swerve-trajectory.md |
-| R-OUT-33C | `/rt/base/trajectory/configuration` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | RT-Control | Q_LATCHED |
+| R-OUT-33 | `/rt/rolling/base/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | RT-Control | Q_ROLLING_STATE；100 Hz；最大年龄 200 ms；P1：timeline_revision 是安装确认；staged_sequence 是下一交接；保留 joint_states，不发布旧91字段状态。见 contract/swerve-trajectory.md |
+| R-OUT-33C | `/rt/rolling/base/configuration` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | RT-Control | Q_LATCHED |
 | R-OUT-22 | `/rt/imu/data` | Topic | `sensor_msgs/msg/Imu` | RT-Control | Q_FAST_STATE；ROS 标准类型 |
+
+## 本域禁止的通信边
+
+- 不得访问 `/rt/rolling/upper/command`
+- 不得访问 `/rt/rolling/whole_body/command`
 
 ## 已删除的 endpoint
 
@@ -54,6 +60,11 @@
 - `/rt/enable`
 - `/rt/disable`
 - `/rt/reset_fault`
+- `/rt/arms/rolling/target_batch`
+- `/rt/arms/rolling/state`
+- `/rt/base/trajectory/command`
+- `/rt/base/trajectory/state`
+- `/rt/base/trajectory/configuration`
 - `/rt/arms/rolling/open_session`
 - `/rt/arms/rolling/close_session`
 - `/cmd_vel_safe`

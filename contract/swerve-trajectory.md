@@ -1,16 +1,22 @@
-# 舵轮滚动时间轴 P1 契约
+# 舵轮时间轴 P1 与全身 Rolling 联调契约
 
-本地候选，设计与验收见 [ELECTRI-295](https://linear.app/sevenova/issue/ELECTRI-295) 和 [robot_driver#431](https://github.com/SevenovaHangzhou/robot_driver/issues/431)。本契约配套 `contract/endpoints.yaml` 与 IDL，发布前须完成两端联调与负责人确认。
+底盘基线见 [ELECTRI-295](https://linear.app/sevenova/issue/ELECTRI-295) 和 [robot_driver#431](https://github.com/SevenovaHangzhou/robot_driver/issues/431)，全身控制器见 [robot_driver#452](https://github.com/SevenovaHangzhou/robot_driver/issues/452)。本候选配套 `contract/endpoints.yaml` 与 IDL，正式发布前须完成 RT-Control、Motion、Navigation 联调和负责人确认。
 
 ## 端点与控制模式
 
 | Endpoint | 类型 | 方向 | QoS |
 | --- | --- | --- | --- |
-| N-08 `/rt/base/trajectory/command` | `robot_navigation_interfaces/msg/SwerveTrajectoryCommand` | Navigation → RT-Control | Q_CONTROL |
-| R-OUT-33 `/rt/base/trajectory/state` | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | RT-Control → Navigation | Q_ROLLING_STATE |
-| R-OUT-33C `/rt/base/trajectory/configuration` | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | RT-Control → Navigation | Q_LATCHED |
+| N-08 `/rt/rolling/base/command` | `robot_navigation_interfaces/msg/SwerveTrajectoryCommand` | Navigation → RT-Control | Q_CONTROL |
+| R-OUT-33 `/rt/rolling/base/state` | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | RT-Control → Navigation | Q_ROLLING_STATE |
+| R-OUT-33C `/rt/rolling/base/configuration` | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | RT-Control → Navigation、Motion | Q_LATCHED |
+| M-09 `/rt/rolling/upper/command` | `robot_motion_interfaces/msg/RollingJointTargetBatch` | Motion → RT-Control | Q_ROLLING_COMMAND |
+| R-OUT-07 `/rt/rolling/upper/state` | `robot_rt_control_interfaces/msg/RollingJointControlState` | RT-Control → Motion | Q_ROLLING_STATE |
+| M-10 `/rt/rolling/whole_body/command` | `robot_motion_interfaces/msg/WholeBodyRollingCommand` | Motion → RT-Control | Q_CONTROL |
+| R-OUT-34 `/rt/rolling/whole_body/state` | `robot_rt_control_interfaces/msg/WholeBodyRollingState` | RT-Control → Motion | Q_ROLLING_STATE |
+| R-IN-26 `/rt/rolling/authority` | `robot_rt_control_interfaces/srv/ManageRollingAuthority` | Motion、Navigation 调用 RT-Control | Q_DEFAULT |
+| R-IN-27 `/rt/rolling/upper/query_state` | `control_msgs/srv/QueryTrajectoryState` | Motion 调用 RT-Control | Q_DEFAULT |
 
-命令和状态各有一个授权生产者。配置时显式选择 `command_mode=trajectory`；默认 velocity 不变，两种命令输入互斥。改变模式须失活、配置、重新激活。trajectory 仍受已有使能、生命周期、故障保护及 VELOCITY_READY 约束，转向 CSP、行走 CSV 不变，不使用 FJT 或 N-07 的增强旋转限值。
+独立底盘命令和状态各有一个授权生产者。独立控制器配置时显式选择 `command_mode=trajectory`；默认 velocity 不变，两种命令输入互斥。改变模式须失活、配置、重新激活。trajectory 仍受已有使能、生命周期、故障保护及 VELOCITY_READY 约束，转向 CSP、行走 CSV 不变，不使用 FJT 或 N-07 的增强旋转限值。
 
 trajectory 模式不创建、不发布 R-OUT-31/31C 旧 91 字段执行状态；velocity 模式保留原布局。R-OUT-32 `/rt_control/chassis/joint_states` 保留实测反馈，不能用参考速度或零值伪造未知舵速。
 
@@ -42,7 +48,18 @@ REPLACE 下发完整的新后缀和停车储备。`segments` 长度 1..16，每�
 
 同请求内相邻段按 SI 单位逐分量比较，车体速度、舵角、舵速及带符号轮速绝对容差 1e-4，车体加速度和舵加速度 1e-3。jerk 可有有限阶跃。零轮速不使用伪造 epsilon，不逐轮翻转 pi 或重选符号。
 
-## 会话、同步准入和交接
+## 全身控制器的任务交接
+
+R-IN-26 的 QUERY 返回两侧授权。申请、交还都携带当前激活 UUID、非零请求 UUID 和受影响槽位的预期代次，未涉及槽位填零。响应超时先 QUERY 并核对 `last_change_request_id`，不可推断授权成功。服务与命令发布者必须绑定到同一可信实例，公开代次不能证明身份。Navigation 仅持 BASE，Motion 持 UPPER 或一次取得 WHOLE_BODY；两份独立授权不能拼成全身授权。任务完成不自动交还。
+
+- M-09 首包通过 R-IN-27 的零时间查询取得 15 轴保持指令，核对查询前后会话、代次、激活编号和已消费序号。失败时不发包。R-OUT-07 的 `epoch` 是激活编号，序号跨轨迹递增，不能替代 R-OUT-34 的运动轮次。
+- M-10 以 R-OUT-34 的 `activation_session`、`generation`、`epoch` 和新 `sequence` 标识请求。用 `activation_session`、`configuration_id`、`limits_version` 匹配 R-OUT-33C。REPLACE 以已安装的共同版本填写 `base_revision`，共用 ROS `replace_from`。首包必须同时提供 M-09 的 15 轴点和 N-08 的底盘段；后续可保留已安装的 final 侧，仍置其 final 标志，载荷清空，省略底盘时两个底盘标量置零。不能同时省略两侧。
+- 两侧共同安装或共同保留旧版本。以回执中的原始会话、持权代次、运动轮次和序号匹配请求，`STAGED` 不等于 `INSTALLED`。STOP 以原任务身份和新序号优先处理，不带轨迹。保护停车联动另一侧，正常结束不联动。`STOP_ACCEPTED` 不代表停稳。
+- R-OUT-34 的 `terminal_*` 保留最近结束的全身轮次，不能用当前版本清零代替终态。交接前分别检查任务终态、双方保持、实测停稳和业务到位，再按原授权范围一次释放。超时或状态不确定时不自动接管、不重放运动。
+
+## 底盘会话、同步准入和交接
+
+整机模式下，N-08 发送方先经 R-IN-26 获得 BASE，确认 `authority_required` 为真、状态中的 `generation` 等于自己的非零持权代次。REPLACE 与 STOP 均携带授权代次。交还或重新申请时清除未确认编辑及旧输入，拒绝上一代次的迟到包。M-09 使用同一规则绑定 UPPER，M-10 使用原子取得的 WHOLE_BODY 代次。独立调试控制器保留零代次，禁止将零代次消息投入整机模式。会话和代次只能用于匹配，身份由部署侧提供可信绑定。
 
 每次激活产生新的非零 activation_session UUID，epoch 为会话内非零递增取消栅栏。sequence 在同一 session/epoch 内非零且严格递增，不能回绕。沿用消费高水位：当前身份的新序号在载荷校验前被消费，被拒绝后也不能复用；重复命令不能重启或续期。
 
@@ -86,6 +103,10 @@ TRACK 监测当前段舵角、舵角三阶导数、轮速/轮加速度、底盘�
 
 ## 状态、详情和固定配置
 
+R-OUT-33 的 `whole_body_active` 在持有 WHOLE_BODY 授权、存在待安装全身候选或全身执行尚未退出时为真，覆盖首包前、单侧完成、联动停车和终态后尚未交还的间隙。独立底盘控制器始终置为 false。标志清除不等于取得 BASE，导航仍须通过 R-IN-26 核对授权。
+
+全身占用期间 `command_ready=false`。`timeline_revision`、`active_sequence`、`staged_sequence` 与相位仍反映底盘执行情况。`last_command_*`、`last_sequence`、`last_consumed_sequence`、`last_result` 和拒绝详情只对应 N-08。导航清除在途规划和输入，停止发送 N-08 命令，不能将同号版本解释成导航的安装回执。恢复后重新核对会话、配置、停稳和新输入。独立执行时无法恢复已安装几何仍按原规则请求停车。整机急停链路保持独立。
+
 轨迹状态、底盘关节反馈与底盘里程计共用 100 Hz 发布节拍，使用同一控制周期的 ROS 时间戳；配置仍按激活发布。状态使用一致快照，snapshot_time 为真实 ROS 时间，state_sequence 在会话内递增。最大年龄 200 ms，消费者拒绝旧会话、倒退序号和陈旧状态。command_ready 不绕过使能/故障/同步检查。
 
 配置在每次激活时发布且保持；导航只使用 activation_session、非零 configuration_id、limits_version 均与状态匹配的快照。模型、普通/制动限值、观测和停稳阈值来自实际有效配置，不能从旧 91 字段状态猜缺项。
@@ -100,10 +121,10 @@ reference_valid 为真时参考各值有限；为假时不能把默认零值当�
 
 ## QoS、迁移与回滚
 
-命令 Q_CONTROL：reliable/volatile/keep-last(1)，deadline/lifespan 500 ms。状态 Q_ROLLING_STATE：reliable/volatile/keep-last(5)，deadline 100 ms、lifespan 200 ms。配置 Q_LATCHED。DDS 接收不等于准入接受，重发不能复用已消费序号。进程恢复先读新鲜会话、状态和配置；无法重建活动几何时发新序号 STOP，等待 HOLDING 且 measured_stopped 后重新规划。
+N-08 和 M-10 使用 Q_CONTROL：reliable/volatile/keep-last(1)，deadline/lifespan 500 ms。M-09 使用 Q_ROLLING_COMMAND：best-effort/volatile/keep-last(1)，deadline/lifespan 100 ms。状态 Q_ROLLING_STATE：reliable/volatile/keep-last(5)，deadline 100 ms、lifespan 200 ms。配置 Q_LATCHED。DDS 接收不等于准入接受，重发不能复用已消费序号。进程恢复先读新鲜会话、状态和配置；无法重建活动几何时发新序号 STOP，等待 HOLDING 且 measured_stopped 后重新规划。
 
 P0 的 `base_active_sequence` 和等待激活的回执语义由安装版本取代，原入口布局破坏性变更。Navigation、RT-Control 及轨迹测试/Gazebo 消费者必须同时采用同一完整接口 SHA，重编消息和 typesupport。混跑可能导致 STOP 失联，禁止混跑。
 
 发布前双方完成消费者修改、离线测试和全包构建，核对协调库源码锁。经负责人批准后停稳、失能停用，在同一窗口原子切换并做 smoke test。失败时整体恢复接口 `6cef8778fee3e8bff2bc6a4b14c832f909ac4c47`、电控 `1c7e1caa2e5f3efd3d8998703a2180e067c1268e`、导航 `aac15fac15d25ecd8b9504c72bcfd6bf823a9768` 及其匹配配置。现场操作由负责人和操作台安排。
 
-当前仅本地实现与验证；未推送、未开 PR、未发布、未部署、未实机验证。15 轴 Rolling 与本次主线其他接口保持原行为。
+全身联调候选不等于正式发布。五个旧话题不提供兼容转发；RT-Control、Motion、Navigation、Rolling 客户端、仿真及回放工具必须按同一完整接口 SHA 联编，核对命令、回执、停稳与交还。各方确认后才可安排同窗切换。联调回退须恢复切换前记录的整套接口、各端程序与配置；上面的 P0 回退组合仅适用于原底盘试验，不适用于全身。禁止保留旧授权或重放旧命令。

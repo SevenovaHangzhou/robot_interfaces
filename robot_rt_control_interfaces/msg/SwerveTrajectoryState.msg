@@ -1,5 +1,4 @@
-# R-OUT-33 /rt/base/trajectory/state. RT-Control -> Navigation.
-# Local implemented proposal, not released. See contract/swerve-trajectory.md.
+# Legacy layout only. R-OUT-33 uses SwerveTrajectoryStateV2; do not publish this type.
 uint8 TRACK=1
 uint8 STOPPING=2
 uint8 HOLDING=3

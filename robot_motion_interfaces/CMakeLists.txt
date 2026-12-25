@@ -15,6 +15,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/DualArmPoseTargets.msg"
   "msg/RollingJointPoint.msg"
   "msg/RollingJointTargetBatch.msg"
+  "msg/WholeBodyRollingCommand.msg"
   "msg/PickTarget.msg"
   "msg/PickPair.msg"
   "msg/ArmExecutionState.msg"

@@ -9,7 +9,7 @@
 本文只列 RT-Control 域**提供**与**消费**的跨域 endpoint，用于分域阅读。
 语义约束、成功判定、重试规则和错误码以权威契约为准，本文不重复。
 
-## 本域提供（48 条）
+## 本域提供（51 条）
 
 | ID | ROS 名称 | 形式 | 类型 | 消费方 | 约束 |
 | --- | --- | --- | --- | --- | --- |
@@ -24,6 +24,8 @@
 | R-IN-05L | `/rt/vacuum/left_valve/set_enabled` | Service | `robot_rt_control_interfaces/srv/SetEnabled` | Motion、Autonomy | — |
 | R-IN-05R | `/rt/vacuum/right_valve/set_enabled` | Service | `robot_rt_control_interfaces/srv/SetEnabled` | Motion、Autonomy | — |
 | R-IN-06 | `/rt/arms/set_control_mode` | Service | `robot_rt_control_interfaces/srv/SetJointControlMode` | Motion | — |
+| R-IN-26 | `/rt/rolling/authority` | Service | `robot_rt_control_interfaces/srv/ManageRollingAuthority` | Motion、Navigation | RT-Control 串行裁决上肢与底盘的任务级控制权。查询返回同一快照。 |
+| R-IN-27 | `/rt/rolling/upper/query_state` | Service | `control_msgs/srv/QueryTrajectoryState` | Motion | ROS 标准类型；查询当前 15 轴保持指令，供 M-09 首包拼接。实测位置和业务到位仍由 Motion 单独确认。 |
 | R-IN-23 | `/rt/base/set_control_mode` | Service | `robot_rt_control_interfaces/srv/SetJointControlMode` | Motion | — |
 | R-IN-24 | `/rt/base/follow_joint_trajectory` | Action | `control_msgs/action/FollowJointTrajectory` | Motion | ROS 标准类型；底盘 8 个轮关节 steer1..4_joint、wheel1..4_joint；行走轮为连续关节，位置为累计转角；allow_partial_joints_goal=false |
 | R-IN-25 | `/rt/base/joint_trajectory` | Topic | `trajectory_msgs/msg/JointTrajectory` | Motion | Q_CONTROL；ROS 标准类型；流式下发；与 R-IN-24 同一控制器，新消息替换尚未执行的轨迹；断流后保持最后目标 |
@@ -50,26 +52,28 @@
 | R-OUT-31 | `/rt/base/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
 | R-OUT-31C | `/rt_control/chassis/execution_state` | Topic | `std_msgs/msg/Float64MultiArray` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 100 ms；ROS 标准类型；仅velocity模式发布；trajectory模式不创建此旧执行状态话题 |
 | R-OUT-32 | `/rt_control/chassis/joint_states` | Topic | `sensor_msgs/msg/JointState` | Navigation、Autonomy | Q_FAST_STATE；100 Hz；最大年龄 200 ms；ROS 标准类型 |
-| R-OUT-33 | `/rt/base/trajectory/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | Navigation | Q_ROLLING_STATE；100 Hz；最大年龄 200 ms；P1：timeline_revision 是安装确认；staged_sequence 是下一交接；保留 joint_states，不发布旧91字段状态。见 contract/swerve-trajectory.md |
-| R-OUT-33C | `/rt/base/trajectory/configuration` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | Navigation | Q_LATCHED |
+| R-OUT-33 | `/rt/rolling/base/state` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` | Navigation | Q_ROLLING_STATE；100 Hz；最大年龄 200 ms；P1：timeline_revision 是安装确认；staged_sequence 是下一交接；保留 joint_states，不发布旧91字段状态。见 contract/swerve-trajectory.md |
+| R-OUT-33C | `/rt/rolling/base/configuration` | Topic | `robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot` | Navigation、Motion | Q_LATCHED |
+| R-OUT-34 | `/rt/rolling/whole_body/state` | Topic | `robot_rt_control_interfaces/msg/WholeBodyRollingState` | Motion | Q_ROLLING_STATE；100 Hz；最大年龄 200 ms；同拍发布两侧进度、共同版本、首发停车侧和全身任务终态。 |
 | R-OUT-20 | `/rt/sensors/state` | Topic | `robot_rt_control_interfaces/msg/SensorStatusArray` | Motion、Autonomy | Q_STATE |
 | R-OUT-21 | `/rt/infrared/state` | Topic | `robot_rt_control_interfaces/msg/DigitalInputStateArray` | Autonomy | Q_STATE |
 | R-OUT-22 | `/rt/imu/data` | Topic | `sensor_msgs/msg/Imu` | Navigation | Q_FAST_STATE；ROS 标准类型 |
 | R-OUT-23L | `/rt/force_torque/left_wrist/wrench` | Topic | `geometry_msgs/msg/WrenchStamped` | Motion | Q_FAST_STATE；ROS 标准类型 |
 | R-OUT-23R | `/rt/force_torque/right_wrist/wrench` | Topic | `geometry_msgs/msg/WrenchStamped` | Motion | Q_FAST_STATE；ROS 标准类型 |
-| R-OUT-07 | `/rt/arms/rolling/state` | Topic | `robot_rt_control_interfaces/msg/RollingJointControlState` | Motion | Q_ROLLING_STATE；50 Hz；最大年龄 200 ms；rolling 控制器激活期间发布；5 个字段：epoch、state、last_sequence、last_result、stop_reason |
+| R-OUT-07 | `/rt/rolling/upper/state` | Topic | `robot_rt_control_interfaces/msg/RollingJointControlState` | Motion | Q_ROLLING_STATE；50～100 Hz；最大年龄 200 ms；全身控制器按 100 Hz 发布，独立上肢控制器按 50 Hz 发布。等待实时安装裁决时不把 STAGED 映射成接受或拒绝。 |
 | R-OUT-09 | `/rt/readiness` | Topic | `robot_system_interfaces/msg/DomainReadiness` | Autonomy、Motion | Q_LATCHED；1 Hz |
 | R-OUT-28 | `/rt/capabilities` | Topic | `std_msgs/msg/String` | 外部/本地入口 | Q_LATCHED；ROS 标准类型 |
 | R-OUT-10 | `/diagnostics` | Topic | `diagnostic_msgs/msg/DiagnosticArray` | 外部/本地入口 | Q_DIAGNOSTIC；ROS 标准类型；不得替代 Action Result 或 readiness 证据 |
 
-## 本域消费（4 条）
+## 本域消费（5 条）
 
 | ID | ROS 名称 | 形式 | 类型 | 提供方 | 约束 |
 | --- | --- | --- | --- | --- | --- |
 | N-04 | `/rt/base/cmd_vel` | Topic | `geometry_msgs/msg/Twist` | Navigation | Q_CONTROL；20～50 Hz；看门狗 500 ms；ROS 标准类型；由 navigation 域发送；Twist 无 header，看门狗只使用 RT 本地接收间隔；后续 Motion 接管底盘另立协议 |
 | N-07 | `/rt/base/terminal_rotation_request` | Topic | `std_msgs/msg/Bool` | Navigation | Q_CONTROL；50 Hz；看门狗 300 ms；ROS 标准类型；Navigation provides this request, as for N-04; design robot_driver#334 |
-| N-08 | `/rt/base/trajectory/command` | Topic | `robot_navigation_interfaces/msg/SwerveTrajectoryCommand` | Navigation | Q_CONTROL；轨迹集成候选，未正式发布；显式 configure-time command_mode=trajectory，默认 velocity 不变；见 contract/swerve-trajectory.md |
-| M-09 | `/rt/arms/rolling/target_batch` | Topic | `robot_motion_interfaces/msg/RollingJointTargetBatch` | Motion | Q_ROLLING_COMMAND；30 Hz；15 轴定长数组：right_joint1..7、left_joint1..7、updown；双臂 rad/rad/s，updown m/m/s；从 replace_from 起替换缓冲轨迹，不动的轴仍须包含 |
+| N-08 | `/rt/rolling/base/command` | Topic | `robot_navigation_interfaces/msg/SwerveTrajectoryCommand` | Navigation | Q_CONTROL；全身控制器要求 R-IN-26 的 BASE 授权，REPLACE 和 STOP 都携带该授权的 generation。独立底盘控制器显式选择 command_mode=trajectory，使用零代次。 |
+| M-09 | `/rt/rolling/upper/command` | Topic | `robot_motion_interfaces/msg/RollingJointTargetBatch` | Motion | Q_ROLLING_COMMAND；30 Hz；15 轴定长数组：right_joint1..7、left_joint1..7、updown；双臂 rad/rad/s，updown m/m/s；从 replace_from 起替换缓冲轨迹，不动的轴仍须包含 |
+| M-10 | `/rt/rolling/whole_body/command` | Topic | `robot_motion_interfaces/msg/WholeBodyRollingCommand` | Motion | Q_CONTROL；30 Hz；全身组合命令。上肢点遵循 M-09 的 v3_dual_arm_updown 轴序和单位，底盘段遵循 N-08，双方共用 ROS 时间 replace_from。 |
 
 ## 已删除的 endpoint
 
@@ -78,6 +82,11 @@
 - `/rt/enable`
 - `/rt/disable`
 - `/rt/reset_fault`
+- `/rt/arms/rolling/target_batch`
+- `/rt/arms/rolling/state`
+- `/rt/base/trajectory/command`
+- `/rt/base/trajectory/state`
+- `/rt/base/trajectory/configuration`
 - `/rt/arms/rolling/open_session`
 - `/rt/arms/rolling/close_session`
 - `/cmd_vel_safe`

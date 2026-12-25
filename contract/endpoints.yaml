@@ -346,14 +346,14 @@ endpoints:
     ms; false clears on the next core tick without waiting for lease expiry; inactive lifecycle, disable, fault, or leaving VELOCITY_READY clears and requires a new
     request; no retained/replayed request; see contract/navigation-execution-v1.md
 - id: N-08
-  ros_name: /rt/base/trajectory/command
+  ros_name: /rt/rolling/base/command
   kind: topic
   type: robot_navigation_interfaces/msg/SwerveTrajectoryCommand
   producer: navigation
   consumers:
   - rt_control
   qos: Q_CONTROL
-  note: 轨迹集成候选，未正式发布；显式 configure-time command_mode=trajectory，默认 velocity 不变；见 contract/swerve-trajectory.md
+  note: 全身控制器要求 R-IN-26 的 BASE 授权，REPLACE 和 STOP 都携带该授权的 generation。独立底盘控制器显式选择 command_mode=trajectory，使用零代次。
   constraint: "P1 单写者，单笔未确认。base_revision 回填 RT 已安装版本。replace_from 保留 ROS 计划坐标，首笔有效 REPLACE 固定一次 ROS/steady 锚点，后续时间轴替换沿用该锚点并由 steady_clock 推进。交接距准入最多 750 ms，发送方 ROS 提前量与锚点换算提前量都须合规，差异超过 clock_jump_tolerance_s 时拒绝新编辑并保持旧计划。单次最多 16 段 MOTION/STEER，导航认证最终请求及每段 38-double 包络，回填 limits_version。电控复核限值、交接和合并后停车余量。STOP 优先，冻结当前映像按 steady 时间制动。与 N-04 互斥，保持 VELOCITY_READY/CSP+CSV。见 contract/swerve-trajectory.md"
 - id: N-05
   ros_name: /navigation/localization/status
@@ -465,7 +465,7 @@ endpoints:
   note: Legacy V2 分阶段机械动作：12臂轴与Turn/Updown；保留供旧消费者迁移，不是 V3 双七轴或新抓放流程；不得通过旧流程调用已退役 VacuumGrip
   constraint: 单一串行阶段 Action；无活动抓取流程时 TURN/CAMERA_VIEW/NAMED_JOINT_POSE 可任意独立触发；抓取流程固定 PREGRASP→APPROACH→PLACE→HOME，活动期间禁止独立任务、并发、跳步和提前触发
 - id: M-09
-  ros_name: /rt/arms/rolling/target_batch
+  ros_name: /rt/rolling/upper/command
   kind: topic
   type: robot_motion_interfaces/msg/RollingJointTargetBatch
   producer: motion
@@ -477,12 +477,23 @@ endpoints:
   - 30
   axis_set: v3_dual_arm_updown
   note: 15 轴定长数组：right_joint1..7、left_joint1..7、updown；双臂 rad/rad/s，updown m/m/s；从 replace_from 起替换缓冲轨迹，不动的轴仍须包含
-  constraint: 仅在 /rt/arms/set_control_mode 切到 ROLLING_READY 后生效；epoch 等于 R-OUT-07 当前 epoch；sequence 在同一 epoch 内严格递增；replace_from 为 ROS 时间（运控与 RT-Control 同机），不早于当前时刻
+  constraint: 全身控制器要求 R-IN-26 的 UPPER 授权，携带该授权的 activation_session 和 generation。首包前用 R-IN-27 查询保持指令，核对查询前后的激活会话、持权代次、epoch 和 last_sequence 一致。
+    独立上肢控制器使用全零会话和代次。epoch 等于 R-OUT-07 当前激活编号，sequence 在同一次激活内跨运动轮次严格递增；replace_from 为 ROS 时间（运控与 RT-Control 同机），不早于当前时刻
     + 替换提前量；首点 time_from_start=0，位置与速度在拼接容差内等于缓冲轨迹在 replace_from 处的值；点时间严格递增，1～256 点，总长不超过缓冲上限；位置/速度/加速度不超过 robot_description 关节限位；不满足整批拒绝（不再按“任一点起能否停住”拒绝，last_result
     不再出现 NOT_STOPPABLE），结果见 R-OUT-07 last_result；final=true 为本段最后一批，末点各轴速度须为 0（否则 FINAL_NOT_AT_REST）；最新接受的批次为 final 时不再需要后续批次、不计更新超时，执行到末点后保持并报 STOP_COMPLETED，期间仍可用新批次从其
     replace_from 起替换，替换批次非 final 时恢复更新超时；最新接受的批次非 final 时，超过更新超时未收到有效批次，或缓冲耗尽时按限值刹停并保持；执行中 RT-Control 每拍检查“若从下一拍开始刹车，停点是否仍在关节限位减位置余量之内”，越出则从当前点本地刹停并保持（stop_reason
-    STOP_POSITION_GUARD），双臂 14 轴共用停车时间、updown 单独；best-effort/volatile/keep-last(1)，deadline/lifespan 100 ms；台架调试时 RT-Control 操作网页可经 `robot_interfaces_rolling_client`
-    替代 Motion 发送，与 Motion 互斥，同一时间只允许一个发送方
+    STOP_POSITION_GUARD），双臂 14 轴共用停车时间、updown 单独；best-effort/volatile/keep-last(1)，deadline/lifespan 100 ms。仅独立台架调试时操作网页可经 `robot_interfaces_rolling_client` 替代 Motion 发送，两者互斥。
+- id: M-10
+  ros_name: /rt/rolling/whole_body/command
+  kind: topic
+  type: robot_motion_interfaces/msg/WholeBodyRollingCommand
+  producer: motion
+  consumers: [rt_control]
+  qos: Q_CONTROL
+  rate_hz: [30, 30]
+  note: 全身组合命令。上肢点遵循 M-09 的 v3_dual_arm_updown 轴序和单位，底盘段遵循 N-08，双方共用 ROS 时间 replace_from。
+  constraint: 仅接受 R-IN-26 原子取得的 WHOLE_BODY 授权。REPLACE 回填 R-OUT-34 当前 timeline_revision，首包必须提供两侧；后续每包至少更新一侧，省略侧仅可保留已安装的 final 轨迹，仍置 final=true 并清空载荷。
+    两侧共同安装或共同保留旧版本。STOP 使用原任务身份和新序号，优先于 REPLACE。任一侧保护停车联动另一侧，正常完成不触发联动。
 - id: M-06
   ros_name: /motion/readiness
   kind: topic
@@ -623,6 +634,29 @@ endpoints:
   qos: Q_DEFAULT
   constraint: 仅在已使能且手臂静止时切换 FJT_READY/ROLLING_READY（VELOCITY_READY 只用于底盘 R-IN-23，手臂拒绝）；切换前 Motion 取消并等待 R-IN-02 Action 终态；新控制器以当前位置保持起步；失败时 accepted=false 并给出 ErrorInfo，mode
     为调用后的实际模式；歧义切换进入 RESTART_REQUIRED（见 R-OUT-09）
+- id: R-IN-26
+  ros_name: /rt/rolling/authority
+  kind: service
+  type: robot_rt_control_interfaces/srv/ManageRollingAuthority
+  producer: rt_control
+  consumers: [motion, navigation]
+  qos: Q_DEFAULT
+  note: RT-Control 串行裁决上肢与底盘的任务级控制权。查询返回同一快照。
+  constraint: QUERY 只读。ACQUIRE 和 RELEASE 需要可信来源、当前激活 UUID、非零请求 UUID 和相关资源的预期代次。Navigation 只持 BASE，Motion 持 UPPER 或原子持有 WHOLE_BODY。
+    涉及的资源须保持且实测停稳，无在途命令、故障或待交接轨迹。释放按原范围整体执行。成功后推进代次并保存请求 ID。原调用方以原参数重试最近成功请求只返回现状。超时先 QUERY。
+    服务调用者和命令发布者须绑定至同一可信来源实例，身份无法核实时拒绝写入。无隐式抢占、自动交还、使能或运动。
+- id: R-IN-27
+  ros_name: /rt/rolling/upper/query_state
+  kind: service
+  type: control_msgs/srv/QueryTrajectoryState
+  external_type: true
+  producer: rt_control
+  consumers: [motion]
+  qos: Q_DEFAULT
+  axis_set: v3_dual_arm_updown
+  note: 查询当前 15 轴保持指令，供 M-09 首包拼接。实测位置和业务到位仍由 Motion 单独确认。
+  constraint: 请求 time 必须为零。仅在控制器激活、快照年龄不超过控制器最大周期、上肢保持且实测停稳、参考有效、无全身占用、无故障、无待安装命令或停车请求时返回 success=true。
+    name 和 position 按轴表排列，velocity 和 acceleration 各为 15 个零。其余返回 success=false 和空数组。服务超时或失败时禁止据此发送轨迹，成功也不授予控制权。
 - id: R-IN-23
   ros_name: /rt/base/set_control_mode
   kind: service
@@ -964,7 +998,7 @@ endpoints:
     never differenced, ambiguous/reset continuity clears history; no invented device timestamp/sequence; invalid rate NaN, never fallback0 or reference rate; effort
     empty; frame_id=base_footprint; ROS age<=200ms future<=50ms; SensorDataQoS-compatible; preserve authoritative model/calibration/mapping; see contract/navigation-execution-v1.md'
 - id: R-OUT-33
-  ros_name: /rt/base/trajectory/state
+  ros_name: /rt/rolling/base/state
   kind: topic
   type: robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2
   producer: rt_control
@@ -976,16 +1010,29 @@ endpoints:
   - 100
   max_age_ms: 200
   note: "P1：timeline_revision 是安装确认；staged_sequence 是下一交接；保留 joint_states，不发布旧91字段状态。见 contract/swerve-trajectory.md"
-  constraint: "同 session/epoch 内按 timeline_revision 确认安装。STAGED 仅表示已发布。active_sequence 表示当前执行者，phase_s 由 RT 使用已安装时间轴固定的 ROS/steady 锚点和 steady_clock 推进，消费者不得使用 snapshot_time 反推相位。拒绝和自然交接不改变版本，停车和故障使未来失效并推进 epoch。保留 limits_version、消费高水位、独立停车原因及 SI 拒绝详情。HOLDING 衔接使用参考舵角，measured_stopped 仅来自可信实测。可靠 volatile/depth5，deadline100ms/lifespan200ms。见 contract/swerve-trajectory.md"
+  constraint: "authority_required 为真时，generation 表示独立 BASE 的当前授权代次，零表示尚无独立授权。last_command_generation 标记原请求。whole_body_active 表示 WHOLE_BODY 授权仍被持有或 M-10 仍占用执行资源（含待安装和联动停车），期间 command_ready=false，导航不得把版本当成 N-08 回执或向该任务发送 REPLACE、STOP。独立底盘控制器此标志恒为 false。独立轨迹在同 session/epoch 内按 timeline_revision 确认安装。STAGED 仅表示已发布。active_sequence 表示当前执行者，phase_s 由 RT 使用已安装时间轴固定的 ROS/steady 锚点和 steady_clock 推进，消费者不得使用 snapshot_time 反推相位。拒绝和自然交接不改变版本，停车和故障使未来失效并推进 epoch。保留 limits_version、消费高水位、独立停车原因及 SI 拒绝详情。HOLDING 衔接使用参考舵角，measured_stopped 仅来自可信实测。可靠 volatile/depth5，deadline100ms/lifespan200ms。见 contract/swerve-trajectory.md"
 - id: R-OUT-33C
-  ros_name: /rt/base/trajectory/configuration
+  ros_name: /rt/rolling/base/configuration
   kind: topic
   type: robot_rt_control_interfaces/msg/SwerveTrajectoryConfigurationSnapshot
   producer: rt_control
-  consumers:
-  - navigation
+  consumers: [navigation, motion]
   qos: Q_LATCHED
-  constraint: 激活时发布该会话固定配置；导航仅使用activation_session、非零configuration_id及limits_version均与状态匹配的快照；limits_version原样回填REPLACE，不自行计算；clock_error_bound_s在P0为零且非必需配置。
+  constraint: 激活时发布该会话固定配置。Navigation 以 R-OUT-33、Motion 以 R-OUT-34 核对 activation_session、非零 configuration_id 和 limits_version。仅使用三者均匹配的配置，REPLACE 原样回填 limits_version。
+- id: R-OUT-34
+  ros_name: /rt/rolling/whole_body/state
+  kind: topic
+  type: robot_rt_control_interfaces/msg/WholeBodyRollingState
+  producer: rt_control
+  consumers: [motion]
+  qos: Q_ROLLING_STATE
+  rate_hz: [100, 100]
+  max_age_ms: 200
+  note: 同拍发布两侧进度、共同版本、首发停车侧和全身任务终态。
+  constraint: 仅由 WholeBodyRollingController 发布。last_command_session、last_command_generation、last_command_epoch 和 last_sequence 标识最近裁决的 M-10 请求。结果与原因沿用 R-OUT-33 编码。
+    STAGED 等待实时裁决，INSTALLED 才推进共同版本。timeline_revision 和 last_consumed_sequence 属于当前轮次。STOP_ACCEPTED 只确认请求。
+    terminal_generation、terminal_epoch、terminal_revision、terminal_outcome 和 terminal_first_stop_side 保存最近结束的全身轮次，独立指令不会覆盖。
+    COMPLETED 只表示两侧参考正常结束，交接仍须核实两侧保持、实测停稳及业务到位。
 - id: R-OUT-20
   ros_name: /rt/sensors/state
   kind: topic
@@ -1036,20 +1083,19 @@ endpoints:
   external_type: true
   constraint: 右传感器坐标系、N/Nm、经设备标定与单位换算；不做工具/箱子重力补偿、不自动调零；配置未闭合时不可宣称有效
 - id: R-OUT-07
-  ros_name: /rt/arms/rolling/state
+  ros_name: /rt/rolling/upper/state
   kind: topic
   type: robot_rt_control_interfaces/msg/RollingJointControlState
   producer: rt_control
   consumers:
   - motion
   qos: Q_ROLLING_STATE
-  rate_hz:
-  - 50
-  - 50
+  rate_hz: [50, 100]
   max_age_ms: 200
   axis_set: v3_dual_arm_updown
-  note: rolling 控制器激活期间发布；5 个字段：epoch、state、last_sequence、last_result、stop_reason
-  constraint: 每次激活 epoch 加 1；state 为 HOLDING（无轨迹）/STARTING（开始一段轨迹的批次已接受，等待其 replace_from）/RUNNING/STOPPING；last_sequence/last_result 只报本 epoch 最新收到的批次；stop_reason
+  note: 全身控制器按 100 Hz 发布，独立上肢控制器按 50 Hz 发布。等待实时安装裁决时不把 STAGED 映射成接受或拒绝。
+  constraint: 全身控制器报告激活 UUID 和 UPPER 持权代次 generation，未获独立授权时 generation 为零。每次激活 epoch 加 1。运动结束后保留该次激活的编号和已消费序号，与 R-OUT-34 的运动轮次分开。
+    state 为 HOLDING（无轨迹）/STARTING（开始一段轨迹的批次已接受，等待其 replace_from）/RUNNING/STOPPING；last_sequence/last_result 只报本 epoch 最新收到的批次；stop_reason
     为当前或最近一段轨迹的停止原因，自开始该段的批次被接受起为 STOP_NONE，停止后保持到下一段开始；final 轨迹执行到末点报 STOP_COMPLETED，由 RUNNING 直接进入 HOLDING；下一拍停点将越出位置余量时报 STOP_POSITION_GUARD 并本地刹停；reliable/volatile/keep-last(5)，deadline
     100 ms、lifespan 200 ms
 - id: R-OUT-09
@@ -1360,6 +1406,7 @@ member_types:
 - robot_system_interfaces/msg/ErrorCode
 - robot_system_interfaces/msg/SwerveTrajectorySegment
 - robot_system_interfaces/msg/SwerveSegmentBounds
+- robot_rt_control_interfaces/msg/AuthoritySlot
 - robot_rt_control_interfaces/msg/SwerveTrajectoryConfiguration
 - robot_system_interfaces/msg/ErrorInfo
 - robot_navigation_interfaces/msg/Landmark
@@ -1392,9 +1439,17 @@ forbidden_edges:
 - from: autonomy
   to: /rt/base/cmd_vel
 - from: autonomy
-  to: /rt/base/trajectory/command
+  to: /rt/rolling/base/command
 - from: motion
-  to: /rt/base/trajectory/command
+  to: /rt/rolling/base/command
+- from: autonomy
+  to: /rt/rolling/upper/command
+- from: navigation
+  to: /rt/rolling/upper/command
+- from: autonomy
+  to: /rt/rolling/whole_body/command
+- from: navigation
+  to: /rt/rolling/whole_body/command
 - from: autonomy
   to: /rt/arms/follow_joint_trajectory
 - from: autonomy
@@ -1414,6 +1469,11 @@ removed_endpoints:
 - /rt/enable
 - /rt/disable
 - /rt/reset_fault
+- /rt/arms/rolling/target_batch
+- /rt/arms/rolling/state
+- /rt/base/trajectory/command
+- /rt/base/trajectory/state
+- /rt/base/trajectory/configuration
 - /rt/arms/rolling/open_session
 - /rt/arms/rolling/close_session
 - /cmd_vel_safe

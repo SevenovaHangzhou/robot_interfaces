@@ -28,7 +28,7 @@ using SteadyTime = std::chrono::steady_clock::time_point;
 /// R-OUT-07 max_age_ms. An older controller state is no evidence of an active controller.
 inline constexpr std::chrono::milliseconds kStateMaxAge{200};
 
-/// One future suffix of the planned trajectory: an M-09 batch without epoch and sequence.
+/// One future suffix without the activation session, grant, epoch or sequence.
 struct Window
 {
   builtin_interfaces::msg::Time replace_from;
@@ -46,14 +46,14 @@ enum class Phase : std::uint8_t
   kStopped,         ///< The controller stopped the trajectory (Status::stop_reason).
   kRejected,        ///< The first batch was rejected (Status::last_rejection).
   kStartTimedOut,   ///< The first batch got no result within the first-batch timeout.
-  kInterrupted,     ///< The epoch changed: mode switch, disable or controller reactivation.
+  kInterrupted,     ///< The activation session, epoch or grant changed.
 };
 
 enum class SendResult : std::uint8_t
 {
   kSent,              ///< Published.
   kNotConnected,      ///< Not published: no fresh controller state or command reader unmatched.
-  kControllerBusy,    ///< Not published: no trajectory of ours, but the controller is not HOLDING.
+  kControllerBusy,    ///< Not HOLDING or no valid UPPER grant on the unified writer.
   kAwaitingFirstAck,  ///< Not published: the first batch has no result yet.
   kEnded,             ///< Not published: the trajectory ended; see status(), then reset().
 };
@@ -63,6 +63,8 @@ struct Status
   Phase phase{Phase::kIdle};
   /// Latest R-OUT-07 state value (HOLDING, STARTING, RUNNING, STOPPING).
   std::uint8_t controller_state{ControllerState::HOLDING};
+  Batch::_activation_session_type activation_session{};
+  std::uint64_t generation{0U};
   std::uint32_t epoch{0U};
   /// Sequence of the accepted batch that started the trajectory; 0 before.
   std::uint64_t first_sequence{0U};

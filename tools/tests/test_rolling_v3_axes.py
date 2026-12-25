@@ -29,8 +29,20 @@ class V3RollingAxesTest(unittest.TestCase):
 
     def test_trajectory_endpoints_reference_the_same_axis_set(self):
         endpoints = {entry["id"]: entry for entry in self.contract["endpoints"]}
-        for identifier in ("R-IN-02", "R-IN-22", "M-09", "R-OUT-07"):
+        for identifier in ("R-IN-02", "R-IN-22", "R-IN-27", "M-09", "R-OUT-07"):
             self.assertEqual(endpoints[identifier]["axis_set"], "v3_dual_arm_updown")
+
+    def test_rolling_hold_query_and_activation(self):
+        entries = {entry["id"]: entry for entry in self.contract["endpoints"]}
+        query = entries["R-IN-27"]
+        self.assertEqual(query["ros_name"], "/rt/rolling/upper/query_state")
+        self.assertEqual(query["type"], "control_msgs/srv/QueryTrajectoryState")
+        self.assertEqual((query["kind"], query["qos"], query["external_type"]),
+                         ("service", "Q_DEFAULT", True))
+        self.assertEqual((query["producer"], query["consumers"]), ("rt_control", ["motion"]))
+        self.assertNotIn("set_control_mode", entries["M-09"]["constraint"])
+        self.assertIn("R-IN-27", entries["M-09"]["constraint"])
+        self.assertEqual(entries["R-OUT-07"]["rate_hz"], [50, 100])
 
     def test_rolling_wire_arrays_match_the_axis_set(self):
         point = (ROOT / "robot_motion_interfaces/msg/RollingJointPoint.msg").read_text()

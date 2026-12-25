@@ -67,6 +67,40 @@ class ContractGateTest(unittest.TestCase):
             findings,
         )
 
+    def test_rolling_authority_uses_verified_sources_and_separate_command_topics(self):
+        endpoints = {entry['id']: entry for entry in self.document['endpoints']}
+        service = endpoints['R-IN-26']
+        self.assertEqual(service['ros_name'], '/rt/rolling/authority')
+        self.assertEqual(service['type'], 'robot_rt_control_interfaces/srv/ManageRollingAuthority')
+        self.assertEqual(service['producer'], 'rt_control')
+        self.assertEqual(set(service['consumers']), {'motion', 'navigation'})
+        self.assertIn('robot_rt_control_interfaces/msg/AuthoritySlot', self.document['member_types'])
+        for key, other in [('M-09', 'navigation'), ('M-10', 'navigation'), ('N-08', 'motion')]:
+            for domain in (other, 'autonomy'):
+                self.assertIn({'from': domain, 'to': endpoints[key]['ros_name']},
+                              self.document['forbidden_edges'])
+
+    def test_whole_body_topics_use_motion_and_rt_types_and_retire_old_names(self):
+        endpoints = {entry['id']: entry for entry in self.document['endpoints']}
+        for identifier, suffix, package, name, provider, consumer, qos in (
+            ('M-10', 'command', 'motion', 'WholeBodyRollingCommand', 'motion', 'rt_control', 'Q_CONTROL'),
+            ('R-OUT-34', 'state', 'rt_control', 'WholeBodyRollingState', 'rt_control', 'motion', 'Q_ROLLING_STATE'),
+        ):
+            entry = endpoints[identifier]
+            self.assertEqual(entry['ros_name'], '/rt/rolling/whole_body/' + suffix)
+            self.assertEqual(entry['type'], f'robot_{package}_interfaces/msg/{name}')
+            self.assertEqual((entry['producer'], entry['consumers'], entry['qos']),
+                             (provider, [consumer], qos))
+        config = endpoints['R-OUT-33C']
+        self.assertEqual(config['ros_name'], '/rt/rolling/base/configuration')
+        self.assertEqual(set(config['consumers']), {'motion', 'navigation'})
+        self.assertEqual(config['qos'], 'Q_LATCHED')
+        self.assertTrue({
+            '/rt/arms/rolling/target_batch', '/rt/arms/rolling/state',
+            '/rt/base/trajectory/command', '/rt/base/trajectory/state',
+            '/rt/base/trajectory/configuration',
+        }.issubset(self.document['removed_endpoints']))
+
     def test_motion_stage_contract_replaces_legacy_motion_actions(self) -> None:
         endpoints = {
             endpoint["id"]: endpoint for endpoint in self.document["endpoints"]
