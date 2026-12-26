@@ -1,13 +1,26 @@
-# Left maintenance sequence. Right requests are rejected before any motion or I/O.
+# M-IF-12 /motion/battery_exchange。换电任务，由 Autonomy 下发，与其余运动任务互斥。
+# 固定流程：取出机载旧电池 -> 放到 empty_battery_place_target -> 从 full_battery_pick_target 取满电电池
+# -> 装入机载电池位 -> 回 Home。机载电池位由 Motion 标定，不随任务下发。Motion 只开关本侧阀，不启停泵。
 robot_system_interfaces/OperationContext context
+# 执行换电的手臂：left 或 right。目前只有 left 完成标定，right 在受理时拒绝，不产生任何运动或阀动作。
 string side
+# 换下的旧电池放到哪里、满电电池从哪里取。均为吸盘与电池贴合时该侧 tool0 的位姿：
+# header.frame_id 必须为 base_link，位置 m，单位四元数 xyzw，工具 +Z 朝下（偏离竖直不超过 10 度）。
+# 按底盘停稳后的位置换算，换算后到任务结束底盘不得移动。Motion 不再叠加工具偏移。
+# 上方点为接触位沿 base_link +Z 抬高 250 mm；放置时降到接触位上方 25 mm 松开，拾取时降到接触位。
+# header.stamp 只用于追溯，不做时效拒绝。两个目标都必填。
+geometry_msgs/PoseStamped empty_battery_place_target
+geometry_msgs/PoseStamped full_battery_pick_target
 ---
 robot_system_interfaces/OperationContext context
+# 满电电池已装入机载位、手臂已回 Home 并停稳时为 true。
 bool completed
 ManipulationState final_state
 robot_system_interfaces/ErrorInfo error
 robot_system_interfaces/ErrorInfo[] warnings
 ---
 ManipulationState state
+# planning、pre_home、approach、pick_old、lift_old、carry_old、place_old、clear_old、transfer、pick_full、lift_full、
+# carry_full、place_full、clear_full、return_home、wait_suction、wait_release、completed。
 string phase
 robot_system_interfaces/ErrorInfo[] warnings

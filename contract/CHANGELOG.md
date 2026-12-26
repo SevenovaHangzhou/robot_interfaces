@@ -46,6 +46,13 @@
 
 ## [Unreleased] - Advantech field integration
 
+### 破坏性：换电的两个外部电池位置改由任务下发
+
+- **接口**：M-IF-12 `/motion/battery_exchange`，`robot_motion_interfaces/action/BatteryExchange` 的 Goal 新增必填的 `empty_battery_place_target`、`full_battery_pick_target`（`geometry_msgs/PoseStamped`）；Autonomy 成为消费者。Result、Feedback 布局不变。
+- **原因**：原先换下电池的放置位和满电电池的拾取位写死在 Motion，底盘停车位置稍有变化就对不上；换电改为由 Autonomy 下发的任务，按停稳后的实际位置给出。
+- **提出人**：@231055558（Motion）。
+- **影响域**：Motion、Autonomy 与监控台必须使用同一 SHA 同时升级。新旧混用时类型布局不同，任务无法正确解析。回滚时三方同时恢复旧 SHA。
+
 ### 新增：现场运控换电接口
 
 - **接口**：M-IF-12 `/motion/battery_exchange`，`robot_motion_interfaces/action/BatteryExchange`。
