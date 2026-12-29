@@ -26,7 +26,7 @@
 | M-IF-09 | `/motion/move_joints` | Action | `robot_motion_interfaces/action/MoveJoints` | Autonomy、外部/本地入口 | — |
 | M-IF-10 | `/motion/move_tcp` | Action | `robot_motion_interfaces/action/MoveDualTcp` | Autonomy、外部/本地入口 | — |
 | M-IF-11 | `/motion/pick_and_place` | Action | `robot_motion_interfaces/action/PickAndPlace` | Autonomy | — |
-| M-IF-12 | `/motion/battery_exchange` | Action | `robot_motion_interfaces/action/BatteryExchange` | 外部/本地入口 | — |
+| M-IF-12 | `/motion/battery_exchange` | Action | `robot_motion_interfaces/action/BatteryExchange` | Autonomy、外部/本地入口 | — |
 
 ## 本域消费（24 条）
 

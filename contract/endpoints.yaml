@@ -1352,9 +1352,10 @@ endpoints:
   type: robot_motion_interfaces/action/BatteryExchange
   producer: motion
   consumers:
+  - autonomy
   - external
   qos: Q_DEFAULT
-  constraint: side=left，右手拒绝。入口避碰搜索，后续按 TCP 直线下压、开左阀、上提、前移、下降至 footprint 高度 0.25 m、关阀。与其余运动任务互斥。
+  constraint: side 指定手臂，目前只受理 left，right 在受理时拒绝。empty_battery_place_target 与 full_battery_pick_target 必填，为 base_link 下该侧 tool0 与电池贴合时的位姿，工具 +Z 朝下；机载电池位由 Motion 标定。先取机载旧电池放到前者，再从后者取满电电池装入机载位并回 Home。Motion 只开关本侧阀，不启停泵。与其余运动任务互斥，执行期间底盘不得移动。
 member_types:
 - robot_rt_control_interfaces/msg/SwerveTrajectoryState
 - robot_system_interfaces/msg/ErrorCode
