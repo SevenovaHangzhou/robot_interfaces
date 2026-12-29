@@ -11,9 +11,12 @@ string side
 # header.stamp 只用于追溯，不做时效拒绝。两个目标都必填。
 geometry_msgs/PoseStamped empty_battery_place_target
 geometry_msgs/PoseStamped full_battery_pick_target
+# 空载演示，默认 false，换电任务保持 false。true 时走同样的流程和路径，手臂真实运动，但 Motion 不发任何泵阀命令，
+# 也不检查吸附和释放。要求三个工位已清空，双泵、双阀的输出回读有效且全部关闭；执行中任一开启或回读中断即停止并返回错误。
+bool demo
 ---
 robot_system_interfaces/OperationContext context
-# 满电电池已装入机载位、手臂已回 Home 并停稳时为 true。
+# 满电电池已装入机载位、手臂已回 Home 并停稳时为 true。demo 为 true 时只表示流程走完并回到 Home，没有更换电池。
 bool completed
 ManipulationState final_state
 robot_system_interfaces/ErrorInfo error

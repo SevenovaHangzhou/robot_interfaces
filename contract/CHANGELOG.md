@@ -46,6 +46,27 @@
 
 ## [Unreleased] - Advantech field integration
 
+### 非破坏性：换电增加空载演示字段
+
+- **接口**：M-IF-12 `/motion/battery_exchange`，`robot_motion_interfaces/action/BatteryExchange` 的 Goal 末尾新增 `bool demo`，默认 `false`，语义与原来相同。Result、Feedback 布局不变。
+- **原因**：现场空载演示原先走 Motion 未登记的 `/motion/battery_exchange_demo`，并靠固定的 `group_id` 识别，两个入口重复且契约里查不到。合并为同一接口，由字段区分。
+- **提出人**：@231055558（Motion）。
+- **影响域**：Motion、Autonomy、监控台使用同一 SHA 同时重新构建。Autonomy V2.0.0 尚未接入本接口，接入时 `demo` 保持默认值。新旧混用时 Goal 布局不同，任务无法正确解析，且 ROS 2 Humble 不会主动报错。
+
+### 新增：登记 Motion 对外运行参数
+
+- **接口**：M-IF-13 `/alfa_curobo_motion/get_parameters`，`rcl_interfaces/srv/GetParameters`，公开 `coordination_mode`、`arm_transport_mode`、`vacuum_policy`、`execution_mode`、`conveyor_mode`。
+- **原因**：Autonomy 已在读取这五个参数决定任务路由和自检，但契约没有登记，Motion 改名或改取值会让 Autonomy 失效；同时 Motion 另有几十个内部调试参数，需要写明不属于公共接口。
+- **提出人**：@231055558（Motion）。
+- **影响域**：无需升级，现有行为不变。
+
+### 新增：登记音效事件
+
+- **接口**：M-IF-14 `/sound/event`，`std_msgs/msg/String`（JSON）。
+- **原因**：原先音效由 Motion 进程附带，其他部门无法使用。音效拆成独立服务后，各域都可以按名称播放声音。
+- **提出人**：@231055558（Motion）。
+- **影响域**：无强制升级。Motion 与音效服务同时切换，Motion 停用原内部话题 `/motion/sound/*`。
+
 ### 破坏性：换电的两个外部电池位置改由任务下发
 
 - **接口**：M-IF-12 `/motion/battery_exchange`，`robot_motion_interfaces/action/BatteryExchange` 的 Goal 新增必填的 `empty_battery_place_target`、`full_battery_pick_target`（`geometry_msgs/PoseStamped`）；Autonomy 成为消费者。Result、Feedback 布局不变。

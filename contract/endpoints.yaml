@@ -1387,7 +1387,30 @@ endpoints:
   - autonomy
   - external
   qos: Q_DEFAULT
-  constraint: side 指定手臂，目前只受理 left，right 在受理时拒绝。empty_battery_place_target 与 full_battery_pick_target 必填，为 base_link 下该侧 tool0 与电池贴合时的位姿，工具 +Z 朝下；机载电池位由 Motion 标定。先取机载旧电池放到前者，再从后者取满电电池装入机载位并回 Home。Motion 只开关本侧阀，不启停泵。与其余运动任务互斥，执行期间底盘不得移动。
+  constraint: side 指定手臂，目前只受理 left，right 在受理时拒绝。empty_battery_place_target 与 full_battery_pick_target 必填，为 base_link 下该侧 tool0 与电池贴合时的位姿，工具 +Z 朝下；机载电池位由 Motion 标定。先取机载旧电池放到前者，再从后者取满电电池装入机载位并回 Home。Motion 只开关本侧阀，不启停泵。与其余运动任务互斥，执行期间底盘不得移动。demo 默认 false；true 为空载演示，手臂真实运动但不发泵阀命令、不检查吸附，双泵双阀输出须回读有效且全部关闭，否则停止并返回错误，completed 不代表换过电池。
+- id: M-IF-13
+  ros_name: /alfa_curobo_motion/get_parameters
+  kind: service
+  type: rcl_interfaces/srv/GetParameters
+  producer: motion
+  consumers:
+  - autonomy
+  - external
+  qos: Q_DEFAULT
+  external_type: true
+  constraint: 'Motion 对外承诺的运行参数只有以下五个字符串，名称和取值的改动按接口变更处理。coordination_mode: single（单机）/ partner（伴侣）；arm_transport_mode: fjt / rolling（手臂轨迹下发方式）；vacuum_policy: strict / relaxed（吸附与阀故障是否判失败）；execution_mode: real / mock（是否真实执行）；conveyor_mode: single / dual（放箱输送线数量）。其余参数属 Motion 内部，不保证稳定，其他域不得依赖。Autonomy 只读，修改由操作台进行。'
+- id: M-IF-14
+  ros_name: /sound/event
+  kind: topic
+  type: std_msgs/msg/String
+  producer: motion
+  consumers:
+  - external
+  qos: Q_DEFAULT
+  external_type: true
+  note: 消费方为工控机上的独立音效服务 robot-sound（alfa-sound 仓库）。任何域都可以发布，不需要经过 Motion；新增发布方时在此登记
+  constraint: '内容为 JSON 对象。title 必填，字符串，取值见音效服务说明，现有 startup、task_failed、motor_test；volume 可选，0..100，默认 50，为这一条声音的音量；source 可选，发送方名称，只用于日志。未知 title 只记日志。只播放声音，发布方不得依赖播放结果，也不得用它代替安全告警。'
+  multi_producer: true
 member_types:
 - robot_rt_control_interfaces/msg/SwerveTrajectoryState
 - robot_system_interfaces/msg/ErrorCode
