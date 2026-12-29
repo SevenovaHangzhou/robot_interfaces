@@ -1,0 +1,24 @@
+# R-IN-28. Velocity mode only. HOLD inhibits drive and profiles steering.
+# RELEASE hands off at rest. CANCEL terminates steering safely.
+uint8 HOLD=1
+uint8 RELEASE=2
+uint8 CANCEL=3
+uint8 operation
+string<=64 session_token
+# Start HOLD at 1. Sequence and stamp strictly increase within the session.
+uint64 sequence
+# ROS transmission time, maximum age 300 ms. Renew HOLD within 500 ms (steady).
+builtin_interfaces/Time stamp
+# HOLD direction proportional to (vx, vy, wz) in base_footprint, SI units.
+# Fixed finite values, maximum absolute component in (0, 1].
+# Used only to select the module angles. No body velocity is commanded.
+float64 direction_x
+float64 direction_y
+float64 direction_yaw
+---
+bool accepted
+# Accepted HOLD requires active. Accepted RELEASE/CANCEL requires inactive.
+bool active
+# Valid on accepted, active HOLD. Module 1..4, body heading in radians.
+float64[4] target_angles_rad
+string message

@@ -1,0 +1,18 @@
+# N-18. Resolve the landmark once and keep the same path through execution.
+string target_name
+string map_version
+---
+# SUCCEEDED requires navigation completion. Cancellation requires confirmed stop.
+string reached_target_name
+geometry_msgs/PoseStamped final_base_pose
+float32 arrival_error_m
+float32 yaw_error_rad
+string used_map_version
+robot_system_interfaces/ErrorInfo error
+---
+# READY keeps the goal active and drive inhibited until N-19 and revalidation.
+string stage
+float32 remaining_distance_m
+float32 remaining_yaw_error_rad
+# Opaque one-use value, present only during READY.
+string session_token
