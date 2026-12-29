@@ -97,6 +97,20 @@
 - **提出人**：@kkozia188（Autonomy）。
 - **影响域**：Navigation、Autonomy 和 RT-Control 同一接口版本联编和联调。原 N-01 保持不变。回滚时先取消预备任务并确认停稳，三方恢复原配套版本并仅使用 N-01。
 
+### 非破坏性：底盘 Rolling 相位固定 ROS/steady 首批锚点
+
+- **接口**：N-08 `/rt/base/trajectory/command`、R-OUT-33 `/rt/base/trajectory/state`、R-OUT-33C `/rt/base/trajectory/configuration` 的时间和相位语义，消息布局不变。
+- **原因**：控制器每拍用 ROS 时间偏移和漂移检测推进 TRACK，相对时钟校正会让已安装轨迹跳相位或触发无必要停车。改为首笔有效 REPLACE 固定一次 ROS/steady 映射，之后由 steady_clock 推进，保持已有反馈时间戳和停车保护。
+- **提出人**：@kkozia188（RT-Control）
+- **影响域**：RT-Control、Navigation、Gazebo 和回放消费者必须同步采用新相位语义。导航使用 R-OUT-33 的 `phase_s` 和 `active_sequence` 重建当前执行点，不得用 `snapshot_time` 反推相位。消息布局未变，但旧实现与新实现不能在同一运行窗口混用。`clock_jump_tolerance_s` 仅用于新 REPLACE 的双提前量一致性检查，STOP 不受影响。
+
+### 破坏性：舵轮未来时间轴按实时安装版本替换（ELECTRI-295）
+
+- **接口**：N-08 `/rt/base/trajectory/command` 的 `robot_navigation_interfaces/msg/SwerveTrajectoryCommand` 用 `base_revision` 替换 `base_active_sequence`。R-OUT-33 `/rt/base/trajectory/state` 的 `robot_rt_control_interfaces/msg/SwerveTrajectoryStateV2` 增加 `timeline_revision`、安装回执及容量和时域拒因，移除 P0 五个恒零字段和 VALIDATING/ACTIVATED 常量。R-OUT-33C 不变。
+- **原因**：当前执行者、最新时间轴版本和接续前驱可为三个不同序号；等待激活会阻塞后续更新。[设计 #431](https://github.com/SevenovaHangzhou/robot_driver/issues/431)。
+- **提出人**：@kkozia188（RT-Control，原入口升级，离线候选）。
+- **影响域**：Navigation、RT-Control 和 Gazebo/回放工具须同窗升级并重编相同 SHA；旧布局可能导致命令和 STOP 不通或错误解释。必须先停稳停用再切换，失败同步恢复 P0 接口 6cef8778 及旧实现，不得混跑。
+
 ### 非破坏性：底盘动态反馈统一为 100 Hz，明确待生效取消回执
 
 - **接口**：R-OUT-02、R-OUT-33 从 50 Hz 提升到 R-OUT-32 的 100 Hz；沿用 RESULT_CANCELED 和现有原因码，消息布局和 QoS 不变。
