@@ -312,6 +312,25 @@ endpoints:
   qos: Q_DEFAULT
   constraint: '`target_name + map_version` 由 Navigation 通过语义地图解析为 Nav2 目标；真实调用 Nav2；最多总调用三次；SUCCEEDED 以本次内部 Nav2 Action 返回 SUCCEEDED 为准；公共适配器不额外以位置/朝向误差、定位有效或实际停稳复核成功，结果中的位姿及误差只作观测；CANCELED
     必须对应车已停止，无法确认时返回失败；目标与当前位置 XY 相同时原地旋转；受理时固定目标位姿'
+- id: N-18
+  ros_name: /navigation/prepare_and_navigate
+  kind: action
+  type: robot_navigation_interfaces/action/PrepareAndNavigate
+  producer: navigation
+  consumers:
+  - autonomy
+  qos: Q_DEFAULT
+  constraint: 按 target_name 和 map_version 固定地标。停车后只规划一次，预备时车体静止，仅允许转舵。READY 是进行中反馈，仅此阶段携带一次性 session_token。N-19 放行并复核通过后沿原路径执行。
+    等待超时、计划失效或失去底盘反馈时中止，不自动重规划。与 N-01 互斥。到站才成功，取消须确认停稳。
+- id: N-19
+  ros_name: /navigation/prepare_and_navigate/resume
+  kind: service
+  type: robot_navigation_interfaces/srv/ResumeNavigation
+  producer: navigation
+  consumers:
+  - autonomy
+  qos: Q_DEFAULT
+  constraint: 只接受当前 N-18 READY 反馈中的 session_token 一次。提前、重复、过期或不匹配的请求均拒绝且不排队。accepted 仅说明已受理复核，后续执行和终态以原 Action 为准。
 - id: N-04
   ros_name: /rt/base/cmd_vel
   kind: topic
@@ -634,6 +653,19 @@ endpoints:
   constraint: 仅在已使能且底盘静止时在 VELOCITY_READY（舵轮控制器接受 N-04，行走轮 CSV）与 FJT_READY（R-IN-24/R-IN-25 的轮子轨迹控制器接管 8 个轮关节位置，行走轮 CSP）之间切换；使能后默认 VELOCITY_READY；切换前协调 Navigation
     停发 N-04、由 Motion 取消并等待 R-IN-24 Action 终态；新控制器以当前位置保持起步，行走轮驱动器确认新模式后才返回成功；ROLLING_READY 拒绝；失败时 accepted=false 并给出 ErrorInfo，mode 为调用后的实际模式；歧义切换进入 RESTART_REQUIRED（见
     R-OUT-09）
+- id: R-IN-28
+  ros_name: /rt/base/prepare_steering
+  kind: service
+  type: robot_rt_control_interfaces/srv/PrepareSteering
+  producer: rt_control
+  consumers:
+  - navigation
+  qos: Q_DEFAULT
+  watchdog_ms: 500
+  max_age_ms: 300
+  constraint: 仅用于 velocity 模式停稳后的纯转舵，要求 N-04 持续新鲜零速。HOLD 按 base_footprint 下首段 vx、vy、wz 的比例选舵角，方向固定且有限，最大绝对分量大于 0 且不超过 1。驱动轮速度指令恒零。
+    同一非空 session_token 的 sequence 从 1 开始，序号和 ROS 发送时间严格递增。请求年龄 0 至 300 ms，建议每 100 ms 续期，单调时钟 500 ms 超时安全停车。
+    等待实时确认最多 100 ms。HOLD 成功须 accepted 且 active，返回物理模块 1 至 4 的车体坐标系目标舵角（rad）。RELEASE 要求对齐停稳，CANCEL 安全终止，均须 accepted 且非 active，退出丢弃缓存速度。
 - id: R-IN-24
   ros_name: /rt/base/follow_joint_trajectory
   kind: action

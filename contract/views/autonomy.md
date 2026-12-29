@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- | --- |
 | G-01 | `/autonomy/execute_demo_task` | Action | `robot_autonomy_interfaces/action/ExecuteDemoTask` | 外部/本地入口 | **Legacy V2，仅保留迁移；非 V3 工作流**；Legacy V2 Demo schema；不能直接用于 V3 任务；V3 Autonomy 仅按注册表调用泵/LED/保护复位，不直接控制阀/运动 |
 
-## 本域消费（64 条）
+## 本域消费（66 条）
 
 | ID | ROS 名称 | 形式 | 类型 | 提供方 | 约束 |
 | --- | --- | --- | --- | --- | --- |
@@ -25,6 +25,8 @@
 | P-NAV-01 | `/odom` | Topic | `nav_msgs/msg/Odometry` | Navigation | Q_FAST_STATE；50 Hz；最大年龄 200 ms；ROS 标准类型 |
 | P-NAV-02 | `/tf` | Topic | `tf2_msgs/msg/TFMessage` | Navigation | ROS 标准类型；map → odom 由 Navigation 发布；Perception 通过 TF 查询 map→odom |
 | N-01 | `/navigation/navigate_to_pose` | Action | `robot_navigation_interfaces/action/NavigateToPoseTask` | Navigation | — |
+| N-18 | `/navigation/prepare_and_navigate` | Action | `robot_navigation_interfaces/action/PrepareAndNavigate` | Navigation | — |
+| N-19 | `/navigation/prepare_and_navigate/resume` | Service | `robot_navigation_interfaces/srv/ResumeNavigation` | Navigation | — |
 | N-05 | `/navigation/localization/status` | Topic | `robot_navigation_interfaces/msg/LocalizationStatus` | Navigation | Q_STATE；10～20 Hz；最大年龄 200 ms |
 | N-10 | `/navigation/semanticmap/landmark_array` | Topic | `robot_navigation_interfaces/msg/LandmarkArray` | Navigation | Q_STATE |
 | N-15 | `/navigation/semanticmap/get_landmark` | Service | `robot_navigation_interfaces/srv/GetLandmark` | Navigation | — |

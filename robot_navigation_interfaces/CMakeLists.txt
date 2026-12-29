@@ -20,9 +20,11 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/GetLandmark.srv"
   "srv/GetSemanticMap.srv"
   "srv/RemoveLandmark.srv"
+  "srv/ResumeNavigation.srv"
   "srv/SetMappingTurnState.srv"
   "srv/UpdateLandmark.srv"
   "action/NavigateToPoseTask.action"
+  "action/PrepareAndNavigate.action"
   "action/DetectDroppedBoxes.action"
   DEPENDENCIES builtin_interfaces geometry_msgs std_msgs unique_identifier_msgs robot_system_interfaces
 )

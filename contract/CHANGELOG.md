@@ -69,6 +69,13 @@
 
 ## [Unreleased]
 
+### 新增：地标导航预备、按会话放行和静止转舵
+
+- **接口**：N-18 `/navigation/prepare_and_navigate`（`robot_navigation_interfaces/action/PrepareAndNavigate`），N-19 `/navigation/prepare_and_navigate/resume`（`robot_navigation_interfaces/srv/ResumeNavigation`），R-IN-28 `/rt/base/prepare_steering`（`robot_rt_control_interfaces/srv/PrepareSteering`）。
+- **原因**：Autonomy 需要提前请求一次地标规划并等待放行，预备期间车体须保持静止，现有速度接口无法单独指令舵角。
+- **提出人**：@kkozia188（Autonomy）。
+- **影响域**：Navigation、Autonomy 和 RT-Control 同一接口版本联编和联调。原 N-01 保持不变。回滚时先取消预备任务并确认停稳，三方恢复原配套版本并仅使用 N-01。
+
 ### 非破坏性：底盘动态反馈统一为 100 Hz，明确待生效取消回执
 
 - **接口**：R-OUT-02、R-OUT-33 从 50 Hz 提升到 R-OUT-32 的 100 Hz；沿用 RESULT_CANCELED 和现有原因码，消息布局和 QoS 不变。

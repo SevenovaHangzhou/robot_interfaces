@@ -1,0 +1,6 @@
+# N-19. Echo the current N-18 READY token once, without sending another goal.
+string session_token
+---
+# Accepted for revalidation. Observe the original action for motion and result.
+bool accepted
+string message
