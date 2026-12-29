@@ -9,7 +9,7 @@
 本文只列 Motion 域**提供**与**消费**的跨域 endpoint，用于分域阅读。
 语义约束、成功判定、重试规则和错误码以权威契约为准，本文不重复。
 
-## 本域提供（14 条）
+## 本域提供（16 条）
 
 | ID | ROS 名称 | 形式 | 类型 | 消费方 | 约束 |
 | --- | --- | --- | --- | --- | --- |
@@ -27,6 +27,8 @@
 | M-IF-10 | `/motion/move_tcp` | Action | `robot_motion_interfaces/action/MoveDualTcp` | Autonomy、外部/本地入口 | — |
 | M-IF-11 | `/motion/pick_and_place` | Action | `robot_motion_interfaces/action/PickAndPlace` | Autonomy | — |
 | M-IF-12 | `/motion/battery_exchange` | Action | `robot_motion_interfaces/action/BatteryExchange` | Autonomy、外部/本地入口 | — |
+| M-IF-13 | `/alfa_curobo_motion/get_parameters` | Service | `rcl_interfaces/srv/GetParameters` | Autonomy、外部/本地入口 | ROS 标准类型 |
+| M-IF-14 | `/sound/event` | Topic | `std_msgs/msg/String` | 外部/本地入口 | ROS 标准类型；消费方为工控机上的独立音效服务 robot-sound（alfa-sound 仓库）。任何域都可以发布，不需要经过 Motion；新增发布方时在此登记 |
 
 ## 本域消费（24 条）
 
