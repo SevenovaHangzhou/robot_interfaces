@@ -163,6 +163,31 @@ class NavigationExecutionContractTest(unittest.TestCase):
         for endpoint in ("R-OUT-02", "R-OUT-32", "R-OUT-33"):
             self.assertEqual(self.endpoints[endpoint]["rate_hz"], [100, 100])
 
+    def test_rolling_timeline_has_one_inflight_edit_and_bounded_future(self):
+        policy = yaml.safe_load((ROOT / "contract/endpoints.yaml").read_text())["swerve_trajectory"]
+        self.assertEqual(policy["max_inflight"], 1)
+        self.assertNotIn("max_staged", policy)
+        def fields(package, name):
+            msg = ROOT / package / 'msg' / (name + '.msg')
+            return {line.split()[1]: line.split()[0] for line in msg.read_text().splitlines()
+                    if line and not line.startswith('#')}
+        command = fields('robot_navigation_interfaces', 'SwerveTrajectoryCommand')
+        state = fields('robot_rt_control_interfaces', 'SwerveTrajectoryStateV2')
+        self.assertEqual(command['base_revision'], 'uint64')
+        self.assertEqual(command[f"MAX_HANDOFF_NS={policy['max_handoff_ns']}"], 'uint32')
+        self.assertEqual(state['timeline_revision'], 'uint64')
+        self.assertEqual(state['RESULT_INSTALLED=7'], 'uint8')
+        self.assertTrue({'base_active_sequence', 'predecessor_sequence'}.isdisjoint(command))
+        self.assertTrue({'future_count', 'inflight_sequence', 'active_valid_until',
+                         'staged_valid_until', 'authorization_remaining_s', 'clock_error_bound_s'}.isdisjoint(state))
+        self.assertEqual(policy["max_handoff_ns"], 750000000)
+        self.assertEqual(policy["pending_replacement_policy"], "replace_suffix_by_installed_revision")
+        for name, topic, producer in [("N-08", "command", "navigation"),
+                                      ("R-OUT-33", "state", "rt_control")]:
+            endpoint = self.endpoints[name]
+            self.assertEqual(endpoint["ros_name"], "/rt/base/trajectory/" + topic)
+            self.assertEqual(endpoint["producer"], producer)
+
 
 if __name__ == "__main__":
     unittest.main()
